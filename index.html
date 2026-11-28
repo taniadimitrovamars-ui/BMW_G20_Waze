@@ -5478,7 +5478,27 @@ function analyzeLog(parsed,pull){
  if(!events.length)events.push({sev:"info",tag:"Норма",title:"Няма открити критични отклонения в избрания интервал",bullets:["Бустът, сместа и авансовите стойности изглеждат стабилни в рамките на засичането."],rpm:stRpm?Math.round(stRpm.max):null});
 
   const score=Math.max(0,Math.min(100,100+minKnock*8-(maxBoostDev>=0.2?15:0)-(afrHighMax>13.2?25:0)-((stIat&&stIat.max>=55)?10:0)));
- return{stBoost,stTgt,stAfr,stWg,stStft,stLtft,stIat,stEct,stRail,stRpm,minKnock,maxBoostDev,events,score};
+  let cylCount=0;
+ cols.forEach(c=>{const m=c.name.match(/^ignition timing\s*(\d+)/i)||c.name.match(/^timing cyl\.?\s*(\d+)/i);if(m)cylCount=Math.max(cylCount,Number(m[1]));});
+ const corrByCyl={};
+ cols.forEach(c=>{const m=c.name.match(/timing corr\.?\s*cyl\.?\s*(\d+)/i);if(m)corrByCyl[Number(m[1])]=c;});
+ if(!cylCount){
+  Object.keys(corrByCyl).forEach(k=>{
+   const col=corrByCyl[k],st=statsInRange(col,0,col.values.length-1);
+   if(st&&(st.min!==0||st.max!==0))cylCount=Math.max(cylCount,Number(k));
+  });
+ }
+ const cyls=[];
+ for(let n=1;n<=cylCount;n++){
+  const col=corrByCyl[n];
+  const st=col?statsInRange(col,a,b):null;
+  let rpmAt=null;
+  if(st&&st.min<0&&rpmCol){
+   for(let i=a;i<=b;i++){if(col.values[i]===st.min){rpmAt=rpmCol.values[i];break;}}
+  }
+  cyls.push({n,has:Boolean(st),min:st?Math.min(0,st.min):0,rpmAt:Number.isFinite(rpmAt)?Math.round(rpmAt):null});
+ }
+ return{stBoost,stTgt,stAfr,stWg,stStft,stLtft,stIat,stEct,stRail,stRpm,minKnock,maxBoostDev,events,score,cyls};
 }
 
 function buildSlot(name,fileName,csvText){
@@ -5516,16 +5536,20 @@ function openMlogPaste(slotName){
 function buildReportText(){
  const a=mlogState.slots.A,b=mlogState.slots.B;
  const lines=["M-GARAGE PRO · M-LOG LAB ОТЧЕТ","Дата: "+today()];
+ const stats=an=>`Оценка: ${an.score}/100 | Макс. буст: ${an.stBoost?an.stBoost.max.toFixed(2)+" bar":"—"} | Мин. AFR: ${an.stAfr?an.stAfr.min.toFixed(1):"—"} | Мин. аванс корекция: ${an.minKnock.toFixed(1)}°`;
+ const cyl=an=>an.cyls&&an.cyls.length?`Корекции по цилиндри (${an.cyls.length} цил.): `+an.cyls.map(c=>`Ц${c.n} ${c.has?c.min.toFixed(1)+"°":"—"}`).join(" | "):"";
  if(a){
   const an=a.analysis,p=a.pulls[mlogState.pullIdx.A]||null;
   lines.push(`\n--- ЛОГ А: ${a.name} (${p?`Пуул #${mlogState.pullIdx.A+1}: ${p.minRpm}–${p.maxRpm} RPM`:`Целия лог`}) ---`);
-  lines.push(`Оценка: ${an.score}/100 | Макс. буст: ${an.stBoost?an.stBoost.max.toFixed(1)+" PSI":"—"} | Мин. AFR: ${an.stAfr?an.stAfr.min.toFixed(1):"—"} | Мин. аванс корекция: ${an.minKnock.toFixed(1)}°`);
+  lines.push(stats(an));
+  if(cyl(an))lines.push(cyl(an));
   an.events.forEach(ev=>lines.push(`• [${ev.tag}] ${ev.title}`));
  }
  if(mlogState.tab==="cmp"&&b){
   const an=b.analysis,p=b.pulls[mlogState.pullIdx.B]||null;
   lines.push(`\n--- ЛОГ Б: ${b.name} (${p?`Пуул #${mlogState.pullIdx.B+1}: ${p.minRpm}–${p.maxRpm} RPM`:`Целия лог`}) ---`);
-  lines.push(`Оценка: ${an.score}/100 | Макс. буст: ${an.stBoost?an.stBoost.max.toFixed(1)+" PSI":"—"} | Мин. AFR: ${an.stAfr?an.stAfr.min.toFixed(1):"—"} | Мин. аванс корекция: ${an.minKnock.toFixed(1)}°`);
+  lines.push(stats(an));
+  if(cyl(an))lines.push(cyl(an));
   an.events.forEach(ev=>lines.push(`• [${ev.tag}] ${ev.title}`));
  }
  return lines.join("\n");
@@ -5580,6 +5604,17 @@ function renderMlogBar(){
  $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{mlogState.mode=b.dataset.mlogMode;renderMlogView();}));
 }
 
+function renderCylWidget(an){
+ if(!an.cyls||!an.cyls.length)return"";
+ const n=an.cyls.length;
+ const engine=n===4?"4 цилиндъра (B48/B46)":n===6?"6 цилиндъра (B58)":n+" цилиндъра";
+ const cards=an.cyls.map(c=>{
+  const cls=!c.has?"":c.min<=-3?"mlog-bad":c.min<0?"mlog-mid":"mlog-good";
+  const sub=!c.has?"Няма колона":(c.min<0&&c.rpmAt)?"при "+c.rpmAt+" RPM":"Без корекция";
+  return`<div class="stat"><div class="mlog-k">Цилиндър ${c.n}</div><div class="mlog-v ${cls}">${c.has?c.min.toFixed(1)+"°":"—"}</div><div class="hw-metric-sub">${sub}</div></div>`;
+ }).join("");
+ return`<div class="panel"><div class="section-title">КОРЕКЦИЯ ПО ЦИЛИНДРИ · ${engine}</div><div class="mlog-grid4" style="grid-template-columns:repeat(${n===6?3:2},minmax(0,1fr))">${cards}</div></div>`;
+}
 function renderOneMlog(s,slotName){
  const pIdx=mlogState.pullIdx[slotName]||0;
  const pull=s.pulls[pIdx]||null;
@@ -5618,8 +5653,11 @@ function renderOneMlog(s,slotName){
     <div class="stat"><div class="mlog-k">Макс. IAT</div><div class="mlog-v ${an.stIat&&an.stIat.max>=55?"mlog-mid":""}">${an.stIat?an.stIat.max.toFixed(0)+"°C":"—"}</div><div class="hw-metric-sub">${an.stEct?"ECT: "+an.stEct.max.toFixed(0)+"°C":"—"}</div></div>
    </div>
   </div>
+
+  ${renderCylWidget(an)}
   <div class="panel">
    <div class="section-title">ГРАФИКА НА ТЕЛЕМЕТРИЯТА</div>
+
    <div class="mlog-ro" id="mlogRo">Кликни или плъзни по графиката за преглед на стойностите · Двоен клик за нулиране на мащаба</div>
    <canvas id="mlogChart" class="mlog-canvas"></canvas>
   </div>
