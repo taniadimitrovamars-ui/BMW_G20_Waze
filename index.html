@@ -3085,7 +3085,7 @@ function cleanCar(item){
    fuel:safeText(details.fuel,40),color:safeText(details.color,60),
    registration:safeText(details.registration,40),
    photo:safePhotoDataUrl(details.photo),
-   notes:safeText(details.notes,4000)
+notes:safeText(details.notes,12000)
   },
   serviceRecords:Array.isArray(item.serviceRecords)?item.serviceRecords.slice(0,500).map(r=>cleanRecord(r,"service")):[],
   modifications:Array.isArray(item.modifications)?item.modifications.slice(0,500).map(r=>cleanRecord(r,"modification")):[],
@@ -4423,7 +4423,12 @@ function appendLogNoteToActiveCar(summaryText){
  const stamp="["+today()+" · M-LOG LAB]";
  const block=stamp+"\n"+summaryText;
  const currentNotes=(car.details?.notes||"").trim();
- car.details.notes=safeText(currentNotes?(currentNotes+"\n\n"+block):block,4000);
+  const nextNotes=currentNotes?(currentNotes+"\n\n"+block):block;
+ if(nextNotes.length>12000){
+  showToast("Бележките са пълни (12 000 символа). Копирай отчета и го запази ръчно.","warn");
+  return false;
+ }
+ car.details.notes=safeText(nextNotes,12000);
  save();
  renderAll();
  showToast("Изводът е записан в бележките на "+(car.nick||car.details?.model||"машината"),"good");
@@ -4761,7 +4766,7 @@ function saveProfile(){
   fuel:safeText($("pFuel").value,40),color:safeText($("pColor").value,60),
   registration:safeText($("pRegistration").value,40),
   photo:safePhotoDataUrl(draftPhotoDataUrl),
-  notes:safeText($("pNotes").value,4000)
+notes:safeText($("pNotes").value,12000)
  };
  save();renderAll();message("profileMessage","Профилът е запазен.");
  showToast("Профилът е запазен","good");
