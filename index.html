@@ -5677,9 +5677,9 @@ function renderCmpMlog(){
    <div class="section-title">СРАВНЕНИЕ <span class="mlog-A">ЛОГ А</span> СРЕЩУ <span class="mlog-B">ЛОГ Б</span></div>
    <div class="mlog-grid4">
     <div class="stat"><div class="mlog-k">Оценка А / Б</div><div class="mlog-v">${anA.score} / ${anB.score}</div><div class="hw-metric-sub ${dScore>=0?"mlog-good":"mlog-bad"}">Разлика: ${dScore>=0?"+":""}${dScore}</div></div>
-    <div class="stat"><div class="mlog-k">Макс. буст А / Б</div><div class="mlog-v">${anA.stBoost?anA.stBoost.max.toFixed(1):"—"} / ${anB.stBoost?anB.stBoost.max.toFixed(1):"—"}</div><div class="hw-metric-sub">Δ ${dBoost>=0?"+":""}${dBoost.toFixed(1)} PSI</div></div>
+    <div class="stat"><div class="mlog-k">Макс. буст А / Б (bar)</div><div class="mlog-v">${anA.stBoost?anA.stBoost.max.toFixed(2):"—"} / ${anB.stBoost?anB.stBoost.max.toFixed(2):"—"}</div><div class="hw-metric-sub">Δ ${dBoost>=0?"+":""}${dBoost.toFixed(2)} bar</div></div>
     <div class="stat"><div class="mlog-k">Аванс корекция А / Б</div><div class="mlog-v">${anA.minKnock.toFixed(1)}° / ${anB.minKnock.toFixed(1)}°</div><div class="hw-metric-sub ${dKnock>=0?"mlog-good":"mlog-bad"}">Δ ${dKnock>=0?"+":""}${dKnock.toFixed(1)}°</div></div>
-    <div class="stat"><div class="mlog-k">Макс. IAT А / Б</div><div class="mlog-v">${anA.stIat?anA.stIat.max.toFixed(0)+"°":"—"} / ${anB.stIat?anB.stIat.max.toFixed(0)+"°":"—"}</div><div class="hw-metric-sub">Входящ въздух</div></div>
+    <div class="stat"><div class="mlog-k">Макс. IAT А / Б</div><div class="mlog-v">${anA.stIat?anA.stIat.max.toFixed(0)+"°C":"—"} / ${anB.stIat?anB.stIat.max.toFixed(0)+"°C":"—"}</div><div class="hw-metric-sub">Входящ въздух</div></div>
    </div>
   </div>
   <div class="panel">
@@ -5691,23 +5691,22 @@ function renderCmpMlog(){
 
 function seriesForMode(s,mode){
  const cols=s.parsed.cols;
- const rpm=findCol(cols,["rpm","engine speed"]);
- const bAct=findBoostActual(cols);
- const bTgt=findBoostTarget(cols);
+ const rpm=findCol(cols,["rpm"]);
+ const bAct=findCol(cols,["boost (psi)","boost actual","map (psi)"]);
+ const bTgt=findCol(cols,["boost target"]);
  const afr=findCol(cols,["afr","lambda"]);
- const cylN=(s.analysis&&s.analysis.cyls&&s.analysis.cyls.length)||4;
- const knock=cols.filter(c=>/timing corr\.?\s*cyl\.?\s*\d+/i.test(c.name)).sort((x,y)=>Number(x.name.match(/(\d+)\s*(\[|\(|$)/)?.[1]||0)-Number(y.name.match(/(\d+)\s*(\[|\(|$)/)?.[1]||0)).slice(0,cylN);
+ const knock=findAllCols(cols,["timing corr","cyl","knock"]);
  const wg=findCol(cols,["wgdc","wastegate"]);
- const iat=findIatCol(cols);
+ const iat=findCol(cols,["iat","intake air"]);
  const out=[];
  if(mode==="all"||mode==="boost"){
-  if(bAct)out.push({label:"Boost Act (bar)",col:bAct,color:"#258bff"});
-  if(bTgt)out.push({label:"Boost Tgt (bar)",col:bTgt,color:"#28c58a"});
+  if(bAct)out.push({label:"Boost Act",col:bAct,color:"#258bff"});
+  if(bTgt)out.push({label:"Boost Tgt",col:bTgt,color:"#28c58a"});
   if(mode==="boost"&&afr)out.push({label:"AFR",col:afr,color:"#f0b547"});
  }
  if(mode==="all"||mode==="timing"){
-  const pal=["#f06464","#f0b547","#a78bfa","#38bdf8","#28c58a","#fb923c"];
-  knock.forEach((c,i)=>out.push({label:"Корекция Ц"+(i+1),col:c,color:pal[i%pal.length]}));
+  const pal=["#f06464","#f0b547","#a78bfa","#38bdf8"];
+  knock.slice(0,4).forEach((c,i)=>out.push({label:c.name,col:c,color:pal[i%pal.length]}));
  }
  if(mode==="all"||mode==="fuel"){
   if(wg)out.push({label:"WGDC %",col:wg,color:"#38bdf8"});
@@ -5730,8 +5729,8 @@ function drawMlogChart(){
  let seriesList=[];
  if(mlogState.tab==="cmp"){
   const a=mlogState.slots.A,b=mlogState.slots.B;if(!a||!b)return;
-    const ba=findBoostActual(a.parsed.cols)||a.parsed.cols[1];
-  const bb=findBoostActual(b.parsed.cols)||b.parsed.cols[1];
+  const ba=findCol(a.parsed.cols,["boost (psi)","boost actual","map (psi)"])||a.parsed.cols[1];
+  const bb=findCol(b.parsed.cols,["boost (psi)","boost actual","map (psi)"])||b.parsed.cols[1];
   seriesList=[{label:"А: "+ba.name,col:ba,color:"#38bdf8"},{label:"Б: "+bb.name,col:bb,color:"#a78bfa"}];
  }else{
   const s=mlogState.slots[mlogState.active];if(!s)return;
