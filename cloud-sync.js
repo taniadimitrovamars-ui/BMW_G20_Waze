@@ -233,6 +233,25 @@ function safeDate(value) {
 
   if (!date) return "";
 
+  const dmy = date.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    const year = Number(dmy[3]);
+    const d = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+      d.getUTCFullYear() === year &&
+      d.getUTCMonth() === month - 1 &&
+      d.getUTCDate() === day
+    ) {
+      return d.toISOString();
+    }
+
+    return "";
+  }
+
   const parsed = new Date(date);
 
   return Number.isNaN(parsed.getTime())
