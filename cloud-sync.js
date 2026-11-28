@@ -78,6 +78,7 @@ const PENDING_KEY = "mgu_cloud_pending";
 const DEVICE_KEY = "mgu_cloud_device";
 const LAST_SYNC_KEY = "mgu_cloud_last_sync";
 const RESTORE_KEY = "mgu_cloud_restore_id";
+const LAST_USER_KEY = "mgu_cloud_last_user";
 
 const STEP_IDS = [
   "prep0", "prep", "status0", "flash", "keys", "persist",
@@ -100,6 +101,21 @@ let currentUser = null;
 let lastSyncError = false;
 let authInitialized = false;
 let initialSyncTriggered = false;
+let declinedSwitchUserId = "";
+
+function getLastUserId() {
+  try {
+    return localStorage.getItem(LAST_USER_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function setLastUserId(id) {
+  try {
+    localStorage.setItem(LAST_USER_KEY, id);
+  } catch {}
+}
 
 /* ==========================================
    SAFE UI / THEME / RENDER GUARDS
@@ -2357,6 +2373,7 @@ function showAuthenticated(user) {
 
 function showLoggedOut() {
   currentUser = null;
+  declinedSwitchUserId = "";
 
   if (byId("cloudAuthForm")) byId("cloudAuthForm").hidden = false;
   if (byId("cloudActions")) byId("cloudActions").hidden = true;
@@ -2592,7 +2609,31 @@ async function syncNow() {
 
     } else {
       const local = readLocalData();
-      const legacy = await readLegacyData(userId);
+      const lastUserId = getLastUserId();
+
+      if (lastUserId && lastUserId !== userId && local.cars.length) {
+        if (declinedSwitchUserId === userId) {
+          status(
+            "Синхронизацията е спряна: данните на устройството са от друг Cloud профил. " +
+            "Влез с предишния профил или свали архив."
+          );
+          return;
+        }
+
+        if (!confirm(
+          "На това устройство има данни, синхронизирани с друг Cloud профил.\n\n" +
+          "Ако продължиш, " + local.cars.length +
+          " автомобила от устройството ще бъдат качени в профила " +
+          (currentUser?.email || "") +
+          " и ще се смесят с неговите данни.\n\n" +
+          "Препоръчвам първо да свалиш архив. Продължаваме ли?"
+        )) {
+          declinedSwitchUserId = userId;
+          status("Синхронизацията е спряна. Данните на устройството не са променени.");
+          return;
+        }
+      }
+const legacy = await readLegacyData(userId);
 
             const initial = createInitialEvents(events, local, legacy);
 
@@ -2662,7 +2703,7 @@ async function syncNow() {
     const now = new Date();
     const nowIso = now.toISOString();
 
-    localStorage.setItem(LAST_SYNC_KEY, nowIso);
+    localStorage.setItem(LAST_SYNC_KEY, nowIso);setLastUserId(userId);
 
     lastSyncError = false;
     window.setCloudSyncStatus?.("synced", nowIso);
@@ -2859,7 +2900,8 @@ async function initializeCloud() {
 
     if (error) throw error;
 
-    if (session) {
+        if (session) {
+      if (!getLastUserId()) setLastUserId(session.user.id);
       showAuthenticated(session.user);
     } else {
       showLoggedOut();
