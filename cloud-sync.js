@@ -378,7 +378,7 @@ function cleanCar(item) {
       color: safeString(details.color, 60),
       registration: safeString(details.registration, 40),
       photo: safePhoto(details.photo),
-      notes: safeString(details.notes, 4000)
+notes: safeString(details.notes, 12000)
     },
 
     serviceRecords: safeArray(item.serviceRecords)
