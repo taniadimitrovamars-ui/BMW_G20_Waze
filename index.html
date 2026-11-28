@@ -5380,6 +5380,18 @@ function findCol(cols,patterns){
  return null;
 }
 function findAllCols(cols,patterns){return cols.filter(c=>patterns.some(p=>c.name.toLowerCase().includes(p)));}
+function findBoostActual(cols){
+ return findCol(cols,["(ram) boost (map)","boost (psi)","boost actual","map (psi)","map[","manifold boost"]);
+}
+function findBoostTarget(cols){
+ return findCol(cols,["boost pressure (target)","boost target","target boost","boost req"]);
+}
+function findIatCol(cols){
+ return cols.find(c=>/(^|[^a-z])iat([^a-z]|$)/i.test(c.name))||findCol(cols,["intake air","charge air"]);
+}
+function findEctCol(cols){
+ return findCol(cols,["coolant"])||cols.find(c=>/(^|[^a-z])ect([^a-z]|$)/i.test(c.name))||null;
+}
 
 function detectPulls(cols){
  const rpmCol=findCol(cols,["rpm","engine speed"]);
