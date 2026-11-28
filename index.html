@@ -4880,6 +4880,15 @@ function syncLinkedReminder(car,serviceRecord,intervalKm,intervalMonths,nextTitl
  return{linkedReminderId};
 }
 
+function bumpMileage(car,km){
+ const next=safeNumber(km);
+ const current=safeNumber(car.details.mileage);
+ if(!next||next<=current)return false;
+ if(current>0&&next-current>50000&&!confirm("Пробегът в записа ("+next.toLocaleString("bg-BG")+" km) е с над 50 000 km повече от текущия ("+current.toLocaleString("bg-BG")+" km). Да обновя ли пробега на колата?"))return false;
+ car.details.mileage=next;
+ setTimeout(()=>showToast("Пробегът на колата е обновен на "+next.toLocaleString("bg-BG")+" km","good"),2600);
+ return true;
+}
 function addService(){
  const car=activeCar();if(!car)return;
  if(!getVal("sTitle"))return alert("Въведи описание на сервизната дейност.");
@@ -4907,7 +4916,8 @@ function addService(){
    if(syncRes.error)return alert(syncRes.error);
    updatedService.linkedReminderId=syncRes.linkedReminderId;
 
-   car.serviceRecords[idx]=updatedService;
+      car.serviceRecords[idx]=updatedService;
+   bumpMileage(car,updatedService.mileage);
    save();renderAll();closeSheet();
    message("localMessage","Сервизният запис и свързаното напомняне са обновени.");
    showToast("Сервизът и напомнянето са обновени","good");
@@ -4928,6 +4938,7 @@ function addService(){
  }
 
  car.serviceRecords.push(newService);
+ bumpMileage(car,newService.mileage);
  save();renderAll();closeSheet();
  message("localMessage",intervalKm||intervalMonths?"Сервизният запис и следващото напомняне са запазени.":"Сервизният запис е запазен.");
  showToast(intervalKm||intervalMonths?"Сервизът и напомнянето са записани":"Сервизният запис е запазен","good");
@@ -5004,12 +5015,14 @@ function addExpense(){
     mileage:getVal("eMileage"),
     notes:getVal("eNotes")
    },"expense");
+   bumpMileage(car,car.expenses[idx].mileage);
    save();renderAll();closeSheet();
    showToast("Разходът е обновен","good");
    return;
   }
  }
- addRecord("expense",{title:getVal("eTitle"),date:getVal("eDate")||today(),cost:getVal("eCost"),category:getVal("eCategory"),mileage:getVal("eMileage"),notes:getVal("eNotes")});
+ bumpMileage(car,safeNumber(getVal("eMileage")));
+addRecord("expense",{title:getVal("eTitle"),date:getVal("eDate")||today(),cost:getVal("eCost"),category:getVal("eCategory"),mileage:getVal("eMileage"),notes:getVal("eNotes")});
  closeSheet();
  showToast("Разходът е запазен","good");
 }
