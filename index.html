@@ -5442,8 +5442,8 @@ function analyzeLog(parsed,pull){
  const knockCols=findAllCols(cols,["timing corr","cyl","knock","ign corr"]);
  const stft=findCol(cols,["stft","fuel trim short","short term"]);
  const ltft=findCol(cols,["ltft","fuel trim long","long term"]);
- const iat=findCol(cols,["iat","intake air","charge air"]);
- const ect=findCol(cols,["ect","coolant"]);
+ const iat=findIatCol(cols);
+ const ect=findEctCol(cols);
  const rail=findCol(cols,["rail press","hpfp","fuel rail"]);
  const stBoost=statsInRange(boostAct,a,b),stTgt=statsInRange(boostTgt,a,b),stAfr=statsInRange(afrAct,a,b);
  const stWg=statsInRange(wgdc,a,b),stStft=statsInRange(stft,a,b),stLtft=statsInRange(ltft,a,b);
