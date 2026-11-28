@@ -5371,6 +5371,14 @@ function parseCsv(text){
   c.values=c.values.map(v=>Number.isFinite(v)?v*rule.mul+rule.add:v);
   converted.push({name:c.name,from:c.unit,to:rule.to});
  });
+  cols.forEach(c=>{
+  if(!/lambda/i.test(c.name))return;
+  if(!c.values.some(Number.isFinite)||!c.values.every(v=>!Number.isFinite(v)||v<=3))return;
+  c.values=c.values.map(v=>Number.isFinite(v)?v*14.7:v);
+  c.unit="λ";
+  c.unitTo="AFR";
+  converted.push({name:c.name,from:"λ",to:"AFR"});
+ });
  return{rows:lines.length-1,cols,converted};
 }
 
@@ -5455,17 +5463,21 @@ function analyzeLog(parsed,pull){
  if(boostAct&&boostTgt){
   for(let i=a;i<=b;i++){const x=boostAct.values[i],y=boostTgt.values[i];if(Number.isFinite(x)&&Number.isFinite(y))maxBoostDev=Math.max(maxBoostDev,Math.abs(x-y));}
  }
+  let afrHighMax=-Infinity;
+ if(afrAct&&rpmCol){
+  for(let i=a;i<=b;i++){const r=rpmCol.values[i],v=afrAct.values[i];if(Number.isFinite(r)&&Number.isFinite(v)&&r>=4500&&v>afrHighMax)afrHighMax=v;}
+ }
  const events=[];
  if(minKnock<=-3)events.push({sev:"crit",tag:"Критично",title:`Корекция на аванса ${minKnock.toFixed(1)}°`,bullets:["Силен knock/аванс корекции под товар.","Провери качеството на горивото, свещите и температурата на входящия въздух (IAT)."]});
  else if(minKnock<0)events.push({sev:"warn",tag:"Внимание",title:`Леки корекции на аванса до ${minKnock.toFixed(1)}°`,bullets:["Наблюдават се леки корекции по цилиндри.","Следи за повторяемост при по-високи обороти и натоварване."],cyls:knockByCyl.filter(k=>k.min<0)});
- if(maxBoostDev>=3)events.push({sev:"warn",tag:"Внимание",title:`Отклонение на налягането до ${maxBoostDev.toFixed(1)} PSI`,bullets:["Реалният буст се отклонява от целевия.","Провери херметичността на пътищата, вакуумите и управлението на wastegate."],rpm:stRpm?Math.round(stRpm.max):null});
- if(stAfr&&stAfr.min>0&&stAfr.min<100&&stAfr.max>13.2&&stRpm&&stRpm.max>4500)events.push({sev:"crit",tag:"Критично",title:`Бедна смес при високи обороти (${stAfr.max.toFixed(1)} AFR)`,bullets:["Сместа е по-бедна от очакваното при пълно натоварване.","Провери налягането на горивото (HPFP/rail) и горивната система."],rpm:Math.round(stRpm.max)});
+  if(maxBoostDev>=0.2)events.push({sev:"warn",tag:"Внимание",title:`Отклонение на налягането до ${maxBoostDev.toFixed(2)} bar`,bullets:["Реалният буст се отклонява от целевия.","Провери херметичността на пътищата, вакуумите и управлението на wastegate."],rpm:stRpm?Math.round(stRpm.max):null});
+ if(afrHighMax>13.2)events.push({sev:"crit",tag:"Критично",title:`Бедна смес при високи обороти (${afrHighMax.toFixed(1)} AFR)`,bullets:["Сместа е по-бедна от очакваното при пълно натоварване.","Провери налягането на горивото (HPFP/rail) и горивната система."],rpm:Math.round(stRpm.max)});
  if(stIat&&stIat.max>=55)events.push({sev:"warn",tag:"Внимание",title:`Висока температура на входящия въздух (${stIat.max.toFixed(0)}°C)`,bullets:["Повишен IAT намалява плътността на въздуха и предразполага към корекции.","Провери интеркулера и серии от последователни пулове."],rpm:stRpm?Math.round(stRpm.max):null});
  if(stEct&&stEct.max>=105)events.push({sev:"warn",tag:"Внимание",title:`Висока температура на охлаждащата течност (${stEct.max.toFixed(0)}°C)`,bullets:["Охлаждащата система работи на висок температурен праг.","Провери нивото на антифриза и охлаждането."],rpm:stRpm?Math.round(stRpm.max):null});
  if((stStft&&Math.abs(stStft.avg)>=12)||(stLtft&&Math.abs(stLtft.avg)>=12))events.push({sev:"info",tag:"Горивни тримове",title:"Изразени горивни корекции (STFT/LTFT)",bullets:["Горивните корекции са извън тесния диапазон около 0%.","Провери за въздушни течове след MAF/MAP или сензори."],rpm:stRpm?Math.round(stRpm.max):null});
  if(!events.length)events.push({sev:"info",tag:"Норма",title:"Няма открити критични отклонения в избрания интервал",bullets:["Бустът, сместа и авансовите стойности изглеждат стабилни в рамките на засичането."],rpm:stRpm?Math.round(stRpm.max):null});
 
- const score=Math.max(0,Math.min(100,100+minKnock*8-(maxBoostDev>=3?15:0)-((stAfr&&stAfr.max>13.2&&stRpm&&stRpm.max>4500)?25:0)-((stIat&&stIat.max>=55)?10:0)));
+  const score=Math.max(0,Math.min(100,100+minKnock*8-(maxBoostDev>=0.2?15:0)-(afrHighMax>13.2?25:0)-((stIat&&stIat.max>=55)?10:0)));
  return{stBoost,stTgt,stAfr,stWg,stStft,stLtft,stIat,stEct,stRail,stRpm,minKnock,maxBoostDev,events,score};
 }
 
@@ -5600,7 +5612,7 @@ function renderOneMlog(s,slotName){
     <div class="mlog-v ${scCls}" style="font-size:22px">${an.score}/100</div>
    </div>
    <div class="mlog-grid4" style="margin-top:12px">
-    <div class="stat"><div class="mlog-k">Макс. буст</div><div class="mlog-v">${an.stBoost?an.stBoost.max.toFixed(1)+" PSI":"—"}</div><div class="hw-metric-sub">${an.stTgt?"Цел: "+an.stTgt.max.toFixed(1)+" PSI":"Няма target"}</div></div>
+    <div class="stat"><div class="mlog-k">Макс. буст</div><div class="mlog-v">${an.stBoost?an.stBoost.max.toFixed(2)+" bar":"—"}</div><div class="hw-metric-sub">${an.stTgt?"Цел: "+an.stTgt.max.toFixed(2)+" bar":"Няма target"}</div></div>
     <div class="stat"><div class="mlog-k">Мин. AFR</div><div class="mlog-v">${an.stAfr?an.stAfr.min.toFixed(1):"—"}</div><div class="hw-metric-sub">${an.stAfr?"Макс: "+an.stAfr.max.toFixed(1):"—"}</div></div>
     <div class="stat"><div class="mlog-k">Аванс корекция</div><div class="mlog-v ${an.minKnock<-2?"mlog-bad":an.minKnock<0?"mlog-mid":"mlog-good"}">${an.minKnock.toFixed(1)}°</div><div class="hw-metric-sub">Най-ниска стойност</div></div>
     <div class="stat"><div class="mlog-k">Макс. IAT</div><div class="mlog-v ${an.stIat&&an.stIat.max>=55?"mlog-mid":""}">${an.stIat?an.stIat.max.toFixed(0)+"°C":"—"}</div><div class="hw-metric-sub">${an.stEct?"ECT: "+an.stEct.max.toFixed(0)+"°C":"—"}</div></div>
