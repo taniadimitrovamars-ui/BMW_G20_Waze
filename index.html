@@ -5435,8 +5435,8 @@ function analyzeLog(parsed,pull){
  const{cols}=parsed;
  const a=pull?pull.start:0,b=pull?pull.end:cols[0].values.length-1;
  const rpmCol=findCol(cols,["rpm","engine speed"]);
- const boostAct=findCol(cols,["boost (psi)","boost actual","map (psi)","boost pressure","manifold boost"]);
- const boostTgt=findCol(cols,["boost target","target boost","boost req"]);
+ const boostAct=findBoostActual(cols);
+ const boostTgt=findBoostTarget(cols);
  const afrAct=findCol(cols,["afr","lambda","air fuel"]);
  const wgdc=findCol(cols,["wgdc","wastegate"]);
  const knockCols=findAllCols(cols,["timing corr","cyl","knock","ign corr"]);
