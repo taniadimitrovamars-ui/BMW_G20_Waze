@@ -5620,7 +5620,11 @@ function renderMlogBar(){
  if(!has)return;
  const modes=[["all","Всички"],["boost","Буст & AFR"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."]];
  $("mlogModes").innerHTML=modes.map(([id,lbl])=>`<button type="button" class="filter-chip ${mlogState.mode===id?"active":""}" data-mlog-mode="${id}">${lbl}</button>`).join("");
- $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{mlogState.mode=b.dataset.mlogMode;renderMlogView();}));
+ $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{
+  mlogState.mode=b.dataset.mlogMode;
+  renderMlogBar();
+  renderMlogView();
+ }));
 }
 
 function renderCylWidget(an){
