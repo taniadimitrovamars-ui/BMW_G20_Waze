@@ -5396,7 +5396,7 @@ function findEctCol(cols){
 function detectPulls(cols){
  const rpmCol=findCol(cols,["rpm","engine speed"]);
  if(!rpmCol)return[];
- const tpsCol=findCol(cols,["throttle","accel ped","pedal"]);
+ const tpsCol=findCol(cols,["throttle angle","accel. ped","accel ped","pedal","throttle"]);
  const timeCol=findCol(cols,["time","seconds","elapsed"]);
  const n=rpmCol.values.length,pulls=[];
  let start=null,lastWot=-1;
@@ -5439,7 +5439,7 @@ function analyzeLog(parsed,pull){
  const boostTgt=findBoostTarget(cols);
  const afrAct=findCol(cols,["afr","lambda","air fuel"]);
  const wgdc=findCol(cols,["wgdc","wastegate"]);
- const knockCols=findAllCols(cols,["timing corr","cyl","knock","ign corr"]);
+ const knockCols=findAllCols(cols,["timing corr","knock","ign corr"]);
  const stft=findCol(cols,["stft","fuel trim short","short term"]);
  const ltft=findCol(cols,["ltft","fuel trim long","long term"]);
  const iat=findIatCol(cols);
