@@ -5073,7 +5073,8 @@ async function importBackup(file){
   if(!parsed||parsed.app!=="M-GARAGE PRO"||!Array.isArray(parsed.cars))throw new Error("Невалиден архив на M-GARAGE PRO.");
   const imported=parsed.cars.map(cleanCar).filter(Boolean);
   if(parsed.cars.length&&!imported.length)throw new Error("Не са намерени валидни записи.");
-  if(!confirm("Импортът ще замени локалния гараж. Продължаваме ли?"))return;
+  if(!confirm("Импортът ще замени гаража на това устройство.\n\nАко си влязъл в Cloud профил, колите, които не са в архива, ще бъдат изтрити и от облака при следващата синхронизация.\n\nПреди замяната ще се свали резервно копие на текущия гараж.\n\nПродължаваме ли?"))return;
+  if(cars.length)exportBackup();
   cars=imported;activeVin=cars.some(c=>c.vin===parsed.activeVin)?parsed.activeVin:(cars[0]?.vin||"");
   save();if(parsed.theme==="light"||parsed.theme==="dark")setTheme(parsed.theme);
   renderAll();message("localMessage","Архивът е импортиран. Cloud синхронизацията ще обработи промените.");
@@ -5287,7 +5288,7 @@ $("resetStepsButton")?.addEventListener("click",()=>{
 });
 $("deleteCarButton")?.addEventListener("click",()=>{
  const car=activeCar();if(!car)return;
- if(!confirm("Да изтрия ли "+car.nick+" от гаража?"))return;
+ if(!confirm("Да изтрия ли "+car.nick+" от гаража?\n\nАко си влязъл в Cloud профил, колата ще бъде изтрита и от облака, и от другите устройства при синхронизация. Препоръчвам първо да свалиш архив (бутон ↓ горе вдясно).\n\nПродължаваме ли?"))return;
  cars=cars.filter(c=>c.vin!==car.vin);
  activeVin=cars[0]?.vin||"";save();renderAll();
  showToast("Превозното средство е премахнато");
