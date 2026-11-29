@@ -4631,6 +4631,77 @@ function matchesSearchAndFilter(record,type,car){
  return true;
 }
 
+function exportReminderToCalendar(record){
+ if(!record||!record.dueDate){
+  showToast("Няма зададена дата за това напомняне","warn");
+  return;
+ }
+
+ const date=toIsoDate(record.dueDate);
+ if(!date){
+  showToast("Датата на напомнянето е невалидна","warn");
+  return;
+ }
+
+ const [year,month,day]=date.split("-").map(Number);
+ const startDate=year+String(month).padStart(2,"0")+String(day).padStart(2,"0");
+
+ const end=new Date(Date.UTC(year,month-1,day+1));
+ const endDate=end.getUTCFullYear()+
+  String(end.getUTCMonth()+1).padStart(2,"0")+
+  String(end.getUTCDate()).padStart(2,"0");
+
+ const escapeIcs=value=>String(value??"")
+  .replace(/\\/g,"\\\\")
+  .replace(/\r\n|\r|\n/g,"\\n")
+  .replace(/,/g,"\\,")
+  .replace(/;/g,"\\;");
+
+ const description=[];
+ if(record.category)description.push("Категория: "+record.category);
+ if(record.dueMileage)description.push("Пробег: "+record.dueMileage+" km");
+ if(record.notes)description.push("Бележки: "+record.notes);
+
+ const uid=String(record.id||makeId())
+  .replace(/[^A-Za-z0-9._-]/g,"")+
+  "@m-garage-pro";
+
+ const stamp=new Date().toISOString()
+  .replace(/[-:]/g,"")
+  .replace(/\.\d{3}/,"");
+
+ const lines=[
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "PRODID:-//M-GARAGE PRO//Reminder Calendar//BG",
+  "CALSCALE:GREGORIAN",
+  "BEGIN:VEVENT",
+  "UID:"+uid,
+  "DTSTAMP:"+stamp,
+  "DTSTART;VALUE=DATE:"+startDate,
+  "DTEND;VALUE=DATE:"+endDate,
+  "SUMMARY:"+escapeIcs(record.title||"M-GARAGE PRO напомняне"),
+  "DESCRIPTION:"+escapeIcs(description.join("\n")),
+  "END:VEVENT",
+  "END:VCALENDAR"
+ ];
+
+ const blob=new Blob(
+  ["\uFEFF"+lines.join("\r\n")+"\r\n"],
+  {type:"text/calendar;charset=utf-8"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="M-GARAGE-reminder-"+date+".ics";
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ showToast("Календарният файл е създаден","good");
+}
 function renderRecords(containerId,records,type,car){
  const container=$(containerId);container.replaceChildren();
  const filtered=[...records]
@@ -4672,7 +4743,26 @@ function renderRecords(containerId,records,type,car){
   const cost=document.createElement("strong");
   cost.className="record-cost";
   cost.textContent=record.cost?formatMoney(record.cost):"";
-  heading.append(titleWrap,cost);
+
+  let editTop=null;
+  if(type==="reminder"){
+   editTop=document.createElement("button");
+   editTop.type="button";
+   editTop.className="btn secondary small";
+   editTop.textContent="✎";
+   editTop.title="Редакция на напомнянето";
+   editTop.setAttribute("aria-label","Редакция на напомнянето");
+   editTop.style.width="34px";
+   editTop.style.minWidth="34px";
+   editTop.style.height="34px";
+   editTop.style.padding="6px";
+   editTop.style.flexShrink="0";
+   editTop.style.display="grid";
+   editTop.style.placeItems="center";
+   editTop.addEventListener("click",()=>openEditRecord(type,record));
+  }
+
+  heading.append(titleWrap,editTop||cost);
 
   const date=document.createElement("div");date.className="record-date";date.textContent=formatDate(record.date);
   const meta=document.createElement("div");meta.className="record-meta";
@@ -4732,9 +4822,6 @@ function renderRecords(containerId,records,type,car){
   }
 
   const actions=document.createElement("div");actions.className="record-actions";
-  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary small";
-  edit.textContent="✎ Редакция";
-  edit.addEventListener("click",()=>openEditRecord(type,record));
 
   const del=document.createElement("button");del.type="button";del.className="btn danger small";
   del.textContent="Изтрий записа";
@@ -4744,7 +4831,32 @@ function renderRecords(containerId,records,type,car){
    save();renderAll();
    showToast("Записът е изтрит");
   });
-  actions.append(edit,del);card.append(actions);container.append(card);
+
+  if(type==="reminder"){
+   const calendar=document.createElement("button");
+   calendar.type="button";
+   calendar.className="btn secondary small";
+   calendar.textContent="📅 Календар";
+
+   if(!record.dueDate||!toIsoDate(record.dueDate)){
+    calendar.disabled=true;
+    calendar.title="Няма зададена валидна дата за календара";
+   }else{
+    calendar.title="Експортирай напомнянето в календара";
+    calendar.addEventListener("click",()=>exportReminderToCalendar(record));
+   }
+
+   actions.append(calendar,del);
+  }else{
+   const edit=document.createElement("button");
+   edit.type="button";
+   edit.className="btn secondary small";
+   edit.textContent="✎ Редакция";
+   edit.addEventListener("click",()=>openEditRecord(type,record));
+   actions.append(edit,del);
+  }
+
+  card.append(actions);container.append(card);
  });
 }
 
