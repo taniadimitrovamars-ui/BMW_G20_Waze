@@ -4835,7 +4835,7 @@ function renderRecords(containerId,records,type,car){
   if(type==="reminder"){
    const calendar=document.createElement("button");
    calendar.type="button";
-   calendar.className="btn secondary small";
+      calendar.className="btn small";
    calendar.textContent="📅 Календар";
 
    if(!record.dueDate||!toIsoDate(record.dueDate)){
