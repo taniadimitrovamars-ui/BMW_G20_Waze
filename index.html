@@ -1663,7 +1663,7 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
 }
 .bottom-nav-inner{
  width:100%;max-width:640px;
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
 }
 .nav-btn{
  border:0;background:transparent;color:var(--muted);
@@ -1677,6 +1677,33 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
  color:var(--accent);
  background:var(--accent-soft);
 }
+.app-hub-intro{
+ padding:22px 18px;
+ border-radius:20px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,var(--surface)),var(--surface));
+ border:1px solid color-mix(in srgb,var(--accent) 35%,var(--border));
+ margin:8px 0 14px;
+}
+.app-hub-kicker{font-size:10px;font-weight:900;letter-spacing:1.5px;color:var(--accent);margin-bottom:7px}
+.app-hub-title{font-size:25px;font-weight:950;letter-spacing:-.7px;margin-bottom:5px}
+.app-hub-subtitle{font-size:12px;line-height:1.55;color:var(--muted)}
+.app-launch-card{
+ display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+ padding:17px;border:1px solid var(--border);border-radius:18px;
+ background:var(--surface);color:var(--text);box-shadow:var(--shadow);
+ margin:10px 0;cursor:pointer;transition:transform .15s ease,border-color .15s ease;
+}
+.app-launch-card:active{transform:scale(.985)}
+.app-launch-icon{
+ width:54px;height:54px;flex:0 0 54px;border-radius:16px;
+ display:grid;place-items:center;font-size:27px;background:var(--accent-soft);
+}
+.app-launch-copy{min-width:0;flex:1}
+.app-launch-name{font-size:15px;font-weight:950;margin-bottom:4px}
+.app-launch-desc{font-size:11px;line-height:1.5;color:var(--muted)}
+.app-launch-arrow{font-size:23px;color:var(--accent);font-weight:800}
+.app-return-row{display:flex;justify-content:flex-start;margin:6px 0 10px}
+.app-return-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:8px 13px;font-size:11px;font-weight:850}
 
 @media(max-width:440px){
  .hw-footer-actions{padding-right:0}
@@ -1892,7 +1919,34 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
    </div>
   </section>
 
+  <section class="screen" id="screen-apps">
+   <div class="app-hub-intro">
+    <div class="app-hub-kicker">M-GARAGE PRO · APPLICATIONS</div>
+    <div class="app-hub-title">APP CENTER</div>
+    <div class="app-hub-subtitle">Избери инструмент. M-LOG LAB и BMW MGU запазват собствените си функции и данни.</div>
+   </div>
+
+   <button class="app-launch-card" id="openMlogApp" type="button">
+    <span class="app-launch-icon">📊</span>
+    <span class="app-launch-copy">
+     <span class="app-launch-name">M-LOG LAB</span>
+     <span class="app-launch-desc">Анализ на Bootmod3 логове, телеметрия и сравнение на записи.</span>
+    </span>
+    <span class="app-launch-arrow">›</span>
+   </button>
+
+   <button class="app-launch-card" id="openMguApp" type="button">
+    <span class="app-launch-icon">💻</span>
+    <span class="app-launch-copy">
+     <span class="app-launch-name">BMW MGU</span>
+     <span class="app-launch-desc">Процедури, инструкции, проверки и последователност на стъпките.</span>
+    </span>
+    <span class="app-launch-arrow">›</span>
+   </button>
+  </section>
+
   <section class="screen" id="screen-logs">
+   <div class="app-return-row"><button class="app-return-btn" id="backFromMlog" type="button">← Към APP</button></div>
    <div class="panel" style="margin-top:6px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
      <div>
@@ -1930,6 +1984,7 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
   </section>
 
   <section class="screen" id="screen-mgu">
+   <div class="app-return-row"><button class="app-return-btn" id="backFromMgu" type="button">← Към APP</button></div>
    <div class="panel">
     <div class="section-title">BMW MGU · ПЪЛНА ПРОЦЕДУРА</div>
     <div class="muted">Кликни върху стъпка, за да я разгънеш или свиеш. Отбелязвай квадратчето след реалното ѝ изпълнение.</div>
@@ -2359,13 +2414,9 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
    <span class="nav-icon">🛠️</span>
    <span>Сервиз</span>
   </button>
-  <button class="nav-btn" data-screen="logs" type="button">
-   <span class="nav-icon">📊</span>
-   <span>M-LOG LAB</span>
-  </button>
-  <button class="nav-btn" data-screen="mgu" type="button">
-   <span class="nav-icon">💻</span>
-   <span>MGU</span>
+  <button class="nav-btn" data-screen="apps" type="button">
+   <span class="nav-icon">🧩</span>
+   <span>APP</span>
   </button>
   <button class="nav-btn" data-screen="more" type="button">
    <span class="nav-icon">⚙️</span>
@@ -2681,15 +2732,16 @@ function updateFab(){
 }
 
 function showScreen(screenName){
- const valid=["garage","service","logs","mgu","more"];
+ const valid=["garage","service","apps","logs","mgu","more"];
  if(!valid.includes(screenName))screenName="garage";
  currentScreen=screenName;
 
  document.querySelectorAll("main .screen").forEach(sec=>{
   sec.classList.toggle("active",sec.id==="screen-"+screenName);
  });
+ const activeNavScreen=(screenName==="logs"||screenName==="mgu")?"apps":screenName;
  document.querySelectorAll("#bottomNav .nav-btn").forEach(btn=>{
-  btn.classList.toggle("active",btn.dataset.screen===screenName);
+  btn.classList.toggle("active",btn.dataset.screen===activeNavScreen);
  });
 
  updateFab();
@@ -5249,6 +5301,10 @@ $("fabAdd")?.addEventListener("click",()=>{
 document.querySelectorAll("#bottomNav .nav-btn").forEach(btn=>{
  btn.addEventListener("click",()=>showScreen(btn.dataset.screen));
 });
+$("openMlogApp")?.addEventListener("click",()=>showScreen("logs"));
+$("openMguApp")?.addEventListener("click",()=>showScreen("mgu"));
+$("backFromMlog")?.addEventListener("click",()=>showScreen("apps"));
+$("backFromMgu")?.addEventListener("click",()=>showScreen("apps"));
 document.querySelectorAll("#serviceSegs .seg-btn").forEach(btn=>{
  btn.addEventListener("click",()=>showSeg(btn.dataset.seg));
 });
