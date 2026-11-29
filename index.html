@@ -1652,30 +1652,148 @@ dialog.mlog-dlg{
 dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
 
 .bottom-nav{
- position:fixed;left:0;right:0;bottom:0;z-index:40;
- min-height:calc(var(--nav-h) + env(safe-area-inset-bottom));
- padding:6px 8px calc(6px + env(safe-area-inset-bottom));
- background:color-mix(in srgb,var(--surface) 90%,transparent);
- backdrop-filter:blur(18px);
- -webkit-backdrop-filter:blur(18px);
- border-top:1px solid var(--border);
- display:flex;justify-content:center;
+ position:fixed;
+ left:0;
+ right:0;
+ bottom:0;
+ z-index:40;
+ min-height:calc(82px + env(safe-area-inset-bottom));
+ padding:9px 10px calc(10px + env(safe-area-inset-bottom));
+ background:linear-gradient(180deg,rgba(13,20,31,.96),rgba(5,10,17,.99));
+ backdrop-filter:blur(24px);
+ -webkit-backdrop-filter:blur(24px);
+ border-top:1px solid rgba(112,157,205,.18);
+ box-shadow:0 -10px 35px rgba(0,0,0,.42);
+ display:flex;
+ justify-content:center;
 }
+
+.bottom-nav::before{
+ content:"";
+ position:absolute;
+ top:0;
+ left:8%;
+ right:8%;
+ height:1px;
+ background:linear-gradient(90deg,transparent,rgba(61,185,255,.8),rgba(255,255,255,.65),rgba(61,185,255,.8),transparent);
+ pointer-events:none;
+}
+
 .bottom-nav-inner{
- width:100%;max-width:640px;
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+ width:100%;
+ max-width:640px;
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:8px;
 }
+
 .nav-btn{
- border:0;background:transparent;color:var(--muted);
- border-radius:13px;padding:6px 2px;
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
- font-size:9.5px;font-weight:850;
- transition:background .15s ease,color .15s ease,transform .14s ease;
+ position:relative;
+ min-width:0;
+ min-height:62px;
+ padding:7px 3px 6px;
+ border:1px solid rgba(133,160,193,.2);
+ border-radius:17px;
+ background:linear-gradient(160deg,rgba(32,45,63,.94),rgba(13,20,31,.98));
+ color:#91a2b9;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+ font-size:10px;
+ font-weight:850;
+ letter-spacing:.25px;
+ box-shadow:
+ 0 5px 12px rgba(0,0,0,.32),
+ inset 0 1px 0 rgba(255,255,255,.09),
+ inset 0 -2px 4px rgba(0,0,0,.25);
+ transition:transform .18s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease,color .2s ease;
+ -webkit-tap-highlight-color:transparent;
 }
-.nav-icon{font-size:16px;line-height:1}
+
+.nav-btn:active{
+ transform:scale(.96);
+}
+
+.nav-icon{
+ width:29px;
+ height:27px;
+ display:grid;
+ place-items:center;
+ font-size:22px;
+ line-height:1;
+}
+
+.nav-icon svg{
+ width:25px;
+ height:25px;
+ display:block;
+ filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));
+}
+
+.nav-btn span:last-child{
+ white-space:nowrap;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ max-width:100%;
+}
+
 .nav-btn.active{
- color:var(--accent);
- background:var(--accent-soft);
+ color:#fff;
+ border-color:#48bdff;
+ background:
+ radial-gradient(120% 100% at 50% 0%,rgba(54,181,255,.3),transparent 72%),
+ linear-gradient(160deg,#183b58,#10243a 60%,#0b1728);
+ box-shadow:
+ 0 0 0 1px rgba(72,189,255,.2),
+ 0 0 17px rgba(0,155,255,.23),
+ 0 7px 16px rgba(0,0,0,.4),
+ inset 0 1px 0 rgba(255,255,255,.2),
+ inset 0 -3px 7px rgba(0,140,220,.13);
+}
+
+.nav-btn.active .nav-icon svg{
+ filter:drop-shadow(0 0 6px rgba(77,195,255,.65));
+ transform:translateY(-1px);
+}
+
+html[data-theme="light"] .bottom-nav{
+ background:linear-gradient(180deg,rgba(244,248,253,.97),rgba(226,235,246,.99));
+ border-top-color:rgba(35,75,120,.16);
+ box-shadow:0 -8px 28px rgba(25,55,90,.13);
+}
+
+html[data-theme="light"] .bottom-nav::before{
+ background:linear-gradient(90deg,transparent,rgba(0,130,210,.65),rgba(255,255,255,.95),rgba(0,130,210,.65),transparent);
+}
+
+html[data-theme="light"] .nav-btn{
+ color:#52647a;
+ border-color:rgba(60,85,115,.17);
+ background:linear-gradient(160deg,#fff,#e8eff8);
+ box-shadow:
+ 0 4px 10px rgba(25,55,90,.1),
+ inset 0 1px 0 #fff,
+ inset 0 -2px 4px rgba(30,60,90,.05);
+}
+
+html[data-theme="light"] .nav-btn.active{
+ color:#075b98;
+ border-color:#168ed0;
+ background:
+ radial-gradient(120% 100% at 50% 0%,rgba(40,165,240,.2),transparent 72%),
+ linear-gradient(160deg,#fff,#dceeff);
+ box-shadow:
+ 0 0 0 1px rgba(22,142,208,.16),
+ 0 0 15px rgba(22,142,208,.15),
+ 0 5px 12px rgba(25,55,90,.1),
+ inset 0 1px 0 #fff;
+}
+
+@media(max-width:380px){
+ .bottom-nav-inner{gap:5px}
+ .nav-btn{border-radius:14px;font-size:9px}
 }
 .app-hub-intro{
  padding:22px 18px;
@@ -2406,22 +2524,82 @@ dialog.mlog-dlg::backdrop{background:rgba(3,7,13,.72);backdrop-filter:blur(4px)}
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Навигация на приложението">
  <div class="bottom-nav-inner">
+
   <button class="nav-btn active" data-screen="garage" type="button">
-   <span class="nav-icon">🚘</span>
+   <span class="nav-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="url(#navGarageGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+     <defs>
+      <linearGradient id="navGarageGrad" x1="3" y1="3" x2="21" y2="21">
+       <stop offset="0%" stop-color="#8de0ff"/>
+       <stop offset="55%" stop-color="#29aaff"/>
+       <stop offset="100%" stop-color="#0871d8"/>
+      </linearGradient>
+     </defs>
+     <path d="M3 13.5l1.8-5.2A3 3 0 0 1 7.6 6.3h8.8a3 3 0 0 1 2.8 2l1.8 5.2"/>
+     <path d="M3 13.5h18v4a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>
+     <path d="M5 13.5l1.2-3.4h11.6l1.2 3.4"/>
+     <path d="M6.5 19v1.5M17.5 19v1.5"/>
+     <circle cx="7" cy="16.5" r="1"/>
+     <circle cx="17" cy="16.5" r="1"/>
+    </svg>
+   </span>
    <span>Гараж</span>
   </button>
+
   <button class="nav-btn" data-screen="service" type="button">
-   <span class="nav-icon">🛠️</span>
+   <span class="nav-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="url(#navServiceGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+     <defs>
+      <linearGradient id="navServiceGrad" x1="3" y1="3" x2="21" y2="21">
+       <stop offset="0%" stop-color="#fff0a6"/>
+       <stop offset="55%" stop-color="#ffb52e"/>
+       <stop offset="100%" stop-color="#df7600"/>
+      </linearGradient>
+     </defs>
+     <path d="M14.5 6a5 5 0 0 0-6.4 6.4l-5.3 5.3a2.1 2.1 0 0 0 3 3l5.3-5.3A5 5 0 0 0 17.5 9l-3 3-3.5-3.5z"/>
+     <path d="M5.2 18.8l1 1"/>
+    </svg>
+   </span>
    <span>Сервиз</span>
   </button>
+
   <button class="nav-btn" data-screen="apps" type="button">
-   <span class="nav-icon">💠</span>
+   <span class="nav-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="url(#navAppsGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+     <defs>
+      <linearGradient id="navAppsGrad" x1="3" y1="3" x2="21" y2="21">
+       <stop offset="0%" stop-color="#d5c6ff"/>
+       <stop offset="55%" stop-color="#a78bfa"/>
+       <stop offset="100%" stop-color="#6842d9"/>
+      </linearGradient>
+     </defs>
+     <rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/>
+     <rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/>
+     <rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/>
+     <rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>
+     <path d="M7 6.5h.1M17 6.5h.1M7 16.5h.1M17 16.5h.1" stroke-width="2.5"/>
+    </svg>
+   </span>
    <span>APP</span>
   </button>
+
   <button class="nav-btn" data-screen="more" type="button">
-   <span class="nav-icon">⚙️</span>
+   <span class="nav-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="url(#navMoreGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+     <defs>
+      <linearGradient id="navMoreGrad" x1="3" y1="3" x2="21" y2="21">
+       <stop offset="0%" stop-color="#b9f4dc"/>
+       <stop offset="55%" stop-color="#48d6a1"/>
+       <stop offset="100%" stop-color="#128c68"/>
+      </linearGradient>
+     </defs>
+     <circle cx="12" cy="12" r="3"/>
+     <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.2-1.8l-.1-.2v-3.6l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.2l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 1.6 1l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .2 1.8l.1.2v3.6z"/>
+    </svg>
+   </span>
    <span>Още</span>
   </button>
+
  </div>
 </nav>
 
