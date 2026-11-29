@@ -5770,22 +5770,23 @@ function renderCmpMlog(){
 
 function seriesForMode(s,mode){
  const cols=s.parsed.cols;
- const rpm=findCol(cols,["rpm"]);
- const bAct=findCol(cols,["boost (psi)","boost actual","map (psi)"]);
- const bTgt=findCol(cols,["boost target"]);
+ const rpm=findCol(cols,["rpm","engine speed"]);
+ const bAct=findBoostActual(cols);
+ const bTgt=findBoostTarget(cols);
  const afr=findCol(cols,["afr","lambda"]);
- const knock=findAllCols(cols,["timing corr","cyl","knock"]);
+ const cylN=(s.analysis&&s.analysis.cyls&&s.analysis.cyls.length)||4;
+ const knock=cols.filter(c=>/timing corr\.?\s*cyl\.?\s*\d+/i.test(c.name)).sort((x,y)=>Number(x.name.match(/(\d+)\s*(\[|\(|$)/)?.[1]||0)-Number(y.name.match(/(\d+)\s*(\[|\(|$)/)?.[1]||0)).slice(0,cylN);
  const wg=findCol(cols,["wgdc","wastegate"]);
- const iat=findCol(cols,["iat","intake air"]);
+ const iat=findIatCol(cols);
  const out=[];
  if(mode==="all"||mode==="boost"){
-  if(bAct)out.push({label:"Boost Act",col:bAct,color:"#258bff"});
-  if(bTgt)out.push({label:"Boost Tgt",col:bTgt,color:"#28c58a"});
+  if(bAct)out.push({label:"Boost Act (bar)",col:bAct,color:"#258bff"});
+  if(bTgt)out.push({label:"Boost Tgt (bar)",col:bTgt,color:"#28c58a"});
   if(mode==="boost"&&afr)out.push({label:"AFR",col:afr,color:"#f0b547"});
  }
  if(mode==="all"||mode==="timing"){
-  const pal=["#f06464","#f0b547","#a78bfa","#38bdf8"];
-  knock.slice(0,4).forEach((c,i)=>out.push({label:c.name,col:c,color:pal[i%pal.length]}));
+  const pal=["#f06464","#f0b547","#a78bfa","#38bdf8","#28c58a","#fb923c"];
+  knock.forEach((c,i)=>out.push({label:"Корекция Ц"+(i+1),col:c,color:pal[i%pal.length]}));
  }
  if(mode==="all"||mode==="fuel"){
   if(wg)out.push({label:"WGDC %",col:wg,color:"#38bdf8"});
@@ -5808,8 +5809,8 @@ function drawMlogChart(){
  let seriesList=[];
  if(mlogState.tab==="cmp"){
   const a=mlogState.slots.A,b=mlogState.slots.B;if(!a||!b)return;
-  const ba=findCol(a.parsed.cols,["boost (psi)","boost actual","map (psi)"])||a.parsed.cols[1];
-  const bb=findCol(b.parsed.cols,["boost (psi)","boost actual","map (psi)"])||b.parsed.cols[1];
+    const ba=findBoostActual(a.parsed.cols)||a.parsed.cols[1];
+  const bb=findBoostActual(b.parsed.cols)||b.parsed.cols[1];
   seriesList=[{label:"А: "+ba.name,col:ba,color:"#38bdf8"},{label:"Б: "+bb.name,col:bb,color:"#a78bfa"}];
  }else{
   const s=mlogState.slots[mlogState.active];if(!s)return;
