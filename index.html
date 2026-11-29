@@ -1897,20 +1897,164 @@ html[data-theme="light"] .nav-btn.active{
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+/* ==========================================
+   M-GARAGE PRO · HEADER PERFORMANCE POLISH
+========================================== */
+
+.topbar{
+ border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent);
+ border-radius:0 0 20px 20px;
+ box-shadow:
+  0 12px 30px rgba(0,0,0,.16),
+  0 1px 0 rgba(255,255,255,.025);
+}
+
+.topbar::before{
+ content:"";
+ position:absolute;
+ left:12px;
+ right:12px;
+ top:0;
+ height:1px;
+ background:linear-gradient(
+  90deg,
+  transparent,
+  rgba(86,190,255,.72),
+  rgba(255,255,255,.45),
+  rgba(86,190,255,.72),
+  transparent
+ );
+ opacity:.85;
+ pointer-events:none;
+}
+
+.brand span{
+ background:linear-gradient(
+  90deg,
+  #67e8f9 0%,
+  #36a8ff 48%,
+  #2563eb 100%
+ );
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent;
+ text-shadow:0 0 18px rgba(37,139,255,.18);
+}
+
+.version{
+ display:inline-flex;
+ width:max-content;
+ max-width:100%;
+ padding:3px 7px;
+ border:1px solid color-mix(in srgb,var(--accent) 22%,var(--border));
+ border-radius:999px;
+ background:color-mix(in srgb,var(--surface-2) 76%,transparent);
+ font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+ font-size:8px;
+ letter-spacing:1.15px;
+ line-height:1.25;
+}
+
+.top-cloud-btn{
+ gap:7px;
+}
+
+.top-cloud-btn svg{
+ width:16px;
+ height:16px;
+ display:block;
+ flex-shrink:0;
+}
+
+.top-cloud-btn.synced{
+ background:linear-gradient(
+  135deg,
+  rgba(16,185,129,.14),
+  rgba(16,185,129,.05)
+ );
+ box-shadow:
+  0 4px 12px rgba(0,0,0,.08),
+  inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.top-cloud-btn.pending{
+ background:linear-gradient(
+  135deg,
+  var(--warn-soft),
+  var(--surface)
+ );
+}
+
+.top-cloud-btn.error{
+ background:linear-gradient(
+  135deg,
+  var(--danger-soft),
+  var(--surface)
+ );
+}
+
+.icon-btn{
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
+ box-shadow:
+  0 5px 14px rgba(0,0,0,.12),
+  inset 0 1px 0 rgba(255,255,255,.09);
+}
+
+.icon-btn svg{
+ width:19px;
+ height:19px;
+ display:block;
+}
+
+.icon-btn:active{
+ transform:translateY(1px) scale(.96);
+ border-color:var(--accent);
+}
+
+@media(max-width:380px){
+ .version{
+  font-size:7px;
+  letter-spacing:.9px;
+  padding:3px 6px;
+ }
+}
 </style>
 </head>
 
 <body>
 <div class="app">
-    <header class="topbar">
+        <header class="topbar">
   <div>
    <div class="brand">M-<span>GARAGE</span> PRO</div>
    <div class="version">G20 · MGU · M-LOG LAB · 4.3</div>
   </div>
+
   <div class="top-actions">
-   <button class="pill-btn" id="topCloudBtn" type="button" title="Облачна синхронизация">☁ Cloud</button>
-   <button class="icon-btn" id="themeToggle" type="button" aria-label="Смени тема">◐</button>
-   <button class="icon-btn" id="backupButton" type="button" aria-label="Експорт на архив">↓</button>
+
+   <button class="pill-btn top-cloud-btn" id="topCloudBtn" type="button" title="Облачна синхронизация">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M20 16.2a4.2 4.2 0 0 0-.9-8.3A6.2 6.2 0 0 0 7.2 6.5 4.6 4.6 0 0 0 7 15.7h13"/>
+    </svg>
+    <span class="top-cloud-label">Cloud</span>
+   </button>
+
+   <button class="icon-btn" id="themeToggle" type="button" aria-label="Смени тема">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <circle cx="10.5" cy="12" r="4.5"/>
+     <path d="M10.5 2v2M10.5 20v2M.5 12h2M18.5 12h2M3.43 4.93l1.42 1.42M16.15 17.65l1.42 1.42M3.43 19.07l1.42-1.42M16.15 6.35l1.42-1.42"/>
+     <path d="M15.5 4.5a7.5 7.5 0 0 0 4 13.2A8 8 0 0 1 15.5 4.5Z"/>
+    </svg>
+   </button>
+
+   <button class="icon-btn" id="backupButton" type="button" aria-label="Експорт на архив">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M12 3v12"/>
+     <path d="m7 10 5 5 5-5"/>
+     <path d="M5 21h14"/>
+    </svg>
+   </button>
+
   </div>
  </header>
 
@@ -3081,26 +3225,48 @@ function renderRecordsForActiveSeg(car){
 function refreshTopCloudButton(){
  const btn=$("topCloudBtn");
  if(!btn)return;
+
+ const label=btn.querySelector(".top-cloud-label");
+ if(!label)return;
+
  let pendingCount=0;
+
  try{
   const p=JSON.parse(localStorage.getItem(PENDING_KEY)||"[]");
   if(Array.isArray(p))pendingCount=p.length;
  }catch{}
+
  btn.classList.remove("synced","pending","error");
- const cloudValText=(document.getElementById("dashboardCloud")?.textContent||"").toLowerCase();
- if(cloudValText.includes("проблем")||cloudValText.includes("грешка")){
+
+ const cloudValText=(
+  document.getElementById("dashboardCloud")?.textContent||""
+ ).toLowerCase();
+
+ if(
+  cloudValText.includes("проблем")||
+  cloudValText.includes("грешка")
+ ){
   btn.classList.add("error");
-  btn.textContent=pendingCount>0?("☁ ! "+pendingCount):"☁ !";
+  label.textContent=pendingCount>0
+   ?"! "+pendingCount
+   :"!";
+
  }else if(pendingCount>0){
+
   btn.classList.add("pending");
-  btn.textContent="☁ "+pendingCount;
+  label.textContent=String(pendingCount);
+
  }else if(cloudValText.includes("синхронизирано")){
+
   btn.classList.add("synced");
-  btn.textContent="☁ OK";
+  label.textContent="OK";
+
  }else{
-  btn.textContent="☁ Cloud";
+
+  label.textContent="Cloud";
  }
 }
+
 window.refreshTopCloudButton=refreshTopCloudButton;
 window.refreshGarageCloudWidget=refreshTopCloudButton;
 
