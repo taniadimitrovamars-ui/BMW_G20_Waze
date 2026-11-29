@@ -2678,9 +2678,12 @@ const legacy = await readLegacyData(userId);
         processedChanges += initial.length;
       }
 
-      processedChanges += await uploadPending(userId);
+            const uploadedPending = await uploadPending(userId);
+      processedChanges += uploadedPending;
 
-      events = await fetchAllEvents(userId);
+      if (initial.length || uploadedPending) {
+        events = await fetchAllEvents(userId);
+      }
 
       const merged = applyEvents(events);
 
@@ -2827,7 +2830,12 @@ window.addEventListener("offline", () => {
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && navigator.onLine) {
-    scheduleAutomaticSync(1000);
+    const lastSyncMs = Date.parse(localStorage.getItem(LAST_SYNC_KEY) || "");
+    const stale = !Number.isFinite(lastSyncMs) || Date.now() - lastSyncMs > 300000;
+
+    if (stale || readPending().length > 0) {
+      scheduleAutomaticSync(1000);
+    }
   }
 
   refreshDashboard();
