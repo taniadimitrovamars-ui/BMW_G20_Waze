@@ -118,17 +118,23 @@ css.textContent=`
 .ap-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ap-count{font-size:10px;font-weight:900;padding:4px 9px;border-radius:999px;background:var(--surface-3);color:var(--muted)}
 .ap-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.ap-cat{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:14px;padding:11px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.ap-cat-card{min-width:0;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:7px}
+.ap-cat-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.ap-cat{width:100%;border:0;background:transparent;color:var(--text);border-radius:9px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 .ap-cat b{font-size:13px;line-height:1.2}
 .ap-cat span{font-size:11px;color:var(--muted)}
-.ap-cat.active{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
-.ap-cat.active span{color:var(--accent)}
+.ap-cat-card.active .ap-cat span{color:var(--accent)}
+.ap-history-btn{width:100%;min-height:30px;padding:4px 5px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--accent);font-size:11px;font-weight:800}
+.ap-history-btn:active{transform:scale(.97)}
 .ap-when{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-tag{font-size:9px;font-weight:900;padding:2px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted);white-space:nowrap}
 .ap-tag.soon{background:var(--warn-soft);color:var(--warn)}
 .ap-tag.today{background:var(--danger-soft);color:var(--danger)}
 .ap-tag.past{background:var(--surface-3);color:var(--muted)}
-.ap-sub{font-size:10px;font-weight:900;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:14px 0 6px}
+.ap-history-sub{font-size:11px;color:var(--muted);margin:3px 0 12px}
+#aptHistoryDialog{width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:82vh;overflow-y:auto;border:1px solid var(--border);border-radius:20px;padding:16px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+#aptHistoryDialog::backdrop{background:rgba(0,0,0,.68);backdrop-filter:blur(3px)}
+.ap-history-list{max-height:62vh;overflow-y:auto}
 `;
 document.head.appendChild(css);
 
@@ -145,7 +151,7 @@ function buildScreen(){
    <div class="ap-head">
     <div>
      <div class="section-title" style="margin-bottom:2px">ЧАСОВЕ И СРЕЩИ</div>
-     <div class="muted">Избери вид, запиши час и го добави в календара на телефона</div>
+     <div class="muted">Избери категория, запиши час или отвори историята</div>
     </div>
     <span class="ap-count" id="aptCount">0</span>
    </div>
@@ -168,11 +174,6 @@ function buildScreen(){
    </div>
    <div id="aptMsg" class="form-msg"></div>
   </div>
-  <div class="panel">
-   <div class="section-title">ЗАПИСАНИ ЧАСОВЕ</div>
-   <div class="chip-filter-row" id="aptFilters"></div>
-   <div id="aptList" style="margin-top:8px"></div>
-  </div>
   <details class="drop-panel">
    <summary><div class="panel-lead"><span class="panel-icon">💾</span><div><div>РЕЗЕРВНО КОПИЕ НА ЧАСОВЕТЕ</div><div class="drop-sub">Само на това устройство · експорт и импорт на файл</div></div></div><span class="chev">▾</span></summary>
    <div class="backup-info">Часовете не се синхронизират с Cloud профила. Ако изчистиш данните на браузъра или смениш телефона, ще ги загубиш, затова пази файл с копие.</div>
@@ -182,7 +183,19 @@ function buildScreen(){
     <input id="aptImportFile" type="file" accept=".json,application/json" hidden>
    </div>
    <div id="aptBackupMsg" class="form-msg"></div>
-  </details>`;
+  </details>
+  <dialog id="aptHistoryDialog">
+   <div class="ap-head">
+    <div>
+     <div class="section-title" style="margin-bottom:3px" id="aptHistoryTitle">ИСТОРИЯ</div>
+     <div class="ap-history-sub" id="aptHistorySub"></div>
+    </div>
+   </div>
+   <div class="ap-history-list" id="aptHistoryList"></div>
+   <div class="btn-row" style="margin-top:12px">
+    <button class="btn secondary" id="aptHistoryClose" type="button">Затвори</button>
+   </div>
+  </dialog>`;
  host.appendChild(sec);
 
  const apps=$("screen-apps");
@@ -209,43 +222,63 @@ function relTag(a){
 }
 
 function render(){
- if(!$("aptList"))return;
+ if(!$("aptCats"))return;
  $("aptCount").textContent=String(state.items.length);
 
  const cats=$("aptCats");cats.replaceChildren();
  CATS.forEach(c=>{
-  const b=document.createElement("button");b.type="button";b.className="ap-cat"+(state.cat===c.id?" active":"");
+  const card=document.createElement("div");
+  card.className="ap-cat-card"+(state.cat===c.id?" active":"");
+  const b=document.createElement("button");
+  b.type="button";b.className="ap-cat";
   const n=document.createElement("b");n.textContent=c.icon+" "+c.id;
   const s=document.createElement("span");s.textContent=countOf(c.id)+" записани";
   b.append(n,s);
-  b.addEventListener("click",()=>{state.cat=c.id;state.filter=c.id;if(!state.editingId)updateFormTitle();render();});
-  cats.append(b);
+  b.addEventListener("click",()=>{
+   state.cat=c.id;state.filter=c.id;
+   if(!state.editingId)updateFormTitle();
+   render();
+  });
+  const h=document.createElement("button");
+  h.type="button";h.className="ap-history-btn";h.textContent="📜 История";
+  h.addEventListener("click",()=>openHistory(c.id));
+  card.append(b,h);cats.append(card);
  });
-
- const fl=$("aptFilters");fl.replaceChildren();
- [{id:"all",label:"Всички"}].concat(CATS.map(c=>({id:c.id,label:c.id}))).forEach(c=>{
-  const b=document.createElement("button");b.type="button";b.className="filter-chip"+(state.filter===c.id?" active":"");b.textContent=c.label;
-  b.addEventListener("click",()=>{state.filter=c.id;render();});
-  fl.append(b);
- });
-
- const list=$("aptList");list.replaceChildren();
- const shown=state.items.filter(a=>state.filter==="all"||a.category===state.filter);
- if(!shown.length){
-  const e=document.createElement("div");e.className="empty";
-  e.textContent=state.items.length?"Няма записани часове в този вид.":"Все още няма записани часове.";
-  list.append(e);
- }else{
-  const upcoming=shown.filter(a=>!isPast(a)),past=shown.filter(isPast).reverse();
-  const addGroup=(label,arr)=>{
-   if(!arr.length)return;
-   const h=document.createElement("div");h.className="ap-sub";h.textContent=label+" ("+arr.length+")";list.append(h);
-   arr.forEach(a=>list.append(itemCard(a)));
-  };
-  addGroup("Предстоящи",upcoming);
-  addGroup("Минали",past);
- }
  updateCardDesc();
+}
+
+function renderHistory(){
+ const dialog=$("aptHistoryDialog");
+ if(!dialog)return;
+ const category=dialog.dataset.category||"Фризьор";
+ const title=$("aptHistoryTitle");
+ const sub=$("aptHistorySub");
+ const list=$("aptHistoryList");
+ const items=state.items
+  .filter(a=>a.category===category)
+  .sort((a,b)=>sortKey(b).localeCompare(sortKey(a)));
+ title.textContent="ИСТОРИЯ · "+category.toUpperCase();
+ sub.textContent="Най-новият час е най-отгоре · "+items.length+" записани";
+ list.replaceChildren();
+ if(!items.length){
+  const empty=document.createElement("div");
+  empty.className="empty";
+  empty.textContent="Няма записани часове в категория „"+category+"“.";
+  list.append(empty);
+  return;
+ }
+ items.forEach(a=>list.append(itemCard(a)));
+}
+
+function openHistory(category){
+ const dialog=$("aptHistoryDialog");
+ if(!dialog)return;
+ dialog.dataset.category=category;
+ renderHistory();
+ if(typeof dialog.showModal==="function"){
+  try{dialog.showModal();return;}catch(e){}
+ }
+ dialog.setAttribute("open","");
 }
 
 function itemCard(a){
@@ -306,17 +339,22 @@ function saveForm(){
 }
 function startEdit(id){
  const a=state.items.find(x=>x.id===id);if(!a)return;
+ const historyDialog=$("aptHistoryDialog");
+ if(historyDialog?.open)historyDialog.close();
  state.editingId=a.id;state.cat=a.category;state.filter=a.category;
  $("aptDate").value=a.date;$("aptTime").value=a.time;$("aptTitle").value=a.title;$("aptNote").value=a.note;
  setMsg("aptMsg","");updateFormTitle();render();
  $("aptFormTitle").scrollIntoView({behavior:"smooth",block:"center"});
 }
+
 function removeItem(id){
  const a=state.items.find(x=>x.id===id);if(!a)return;
  if(!confirm("Да изтрия ли часа „"+(a.title||a.category)+"“ на "+dotDate(a.date)+"?"))return;
  state.items=state.items.filter(x=>x.id!==id);
  if(state.editingId===id)resetForm();
- save();render();toast("Часът е изтрит.");
+ save();render();
+ if($("aptHistoryDialog")?.open)renderHistory();
+ toast("Часът е изтрит.");
 }
 
 /* ===== КОПИЕ ===== */
@@ -358,6 +396,7 @@ function wire(){
  $("aptExport").addEventListener("click",exportData);
  $("aptImport").addEventListener("click",()=>$("aptImportFile").click());
  $("aptImportFile").addEventListener("change",e=>{importData(e.target.files[0]);e.target.value="";});
+ $("aptHistoryClose").addEventListener("click",()=>$("aptHistoryDialog").close());
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
 }
 
