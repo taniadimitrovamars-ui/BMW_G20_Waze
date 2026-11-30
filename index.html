@@ -3387,14 +3387,14 @@ function updateFab(){
 }
 
 function showScreen(screenName){
- const valid=["garage","service","apps","logs","mgu","more"];
+ const valid=["garage","service","apps","logs","mgu","wallet","more"];
  if(!valid.includes(screenName))screenName="garage";
  currentScreen=screenName;
 
  document.querySelectorAll("main .screen").forEach(sec=>{
   sec.classList.toggle("active",sec.id==="screen-"+screenName);
  });
- const activeNavScreen=(screenName==="logs"||screenName==="mgu")?"apps":screenName;
+ const activeNavScreen=(screenName==="logs"||screenName==="mgu"||screenName==="wallet")?"apps":screenName;
  document.querySelectorAll("#bottomNav .nav-btn").forEach(btn=>{
   btn.classList.toggle("active",btn.dataset.screen===activeNavScreen);
  });
@@ -6806,6 +6806,7 @@ renderMlogAll();
 })();
 </script>
 
+<script src="./wallet.js"></script>
 <script type="module" src="./cloud-sync.js"></script>
 </body>
 </html>
