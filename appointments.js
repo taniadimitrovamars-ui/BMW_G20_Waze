@@ -120,11 +120,11 @@ css.textContent=`
 .ap-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .ap-cat-card{min-width:0;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:7px}
 .ap-cat-card.active{border-color:var(--accent);background:var(--accent-soft)}
-.ap-cat{width:100%;border:0;background:transparent;color:var(--text);border-radius:9px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.ap-cat{width:100%;min-height:54px;border:0;background:transparent;color:var(--text);border-radius:9px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
 .ap-cat b{font-size:13px;line-height:1.2}
 .ap-cat span{font-size:11px;color:var(--muted)}
 .ap-cat-card.active .ap-cat span{color:var(--accent)}
-.ap-history-btn{width:100%;min-height:30px;padding:4px 5px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--accent);font-size:11px;font-weight:800}
+.ap-history-btn{width:100%;min-height:30px;margin-top:auto;padding:4px 5px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--accent);font-size:11px;font-weight:800}
 .ap-history-btn:active{transform:scale(.97)}
 .ap-when{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ap-tag{font-size:9px;font-weight:900;padding:2px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted);white-space:nowrap}
@@ -135,6 +135,9 @@ css.textContent=`
 #aptHistoryDialog{width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:82vh;overflow-y:auto;border:1px solid var(--border);border-radius:20px;padding:16px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 #aptHistoryDialog::backdrop{background:rgba(0,0,0,.68);backdrop-filter:blur(3px)}
 .ap-history-list{max-height:62vh;overflow-y:auto}
+.ap-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ap-form-grid>.field{min-width:0;max-width:100%;overflow:hidden}
+#aptDate,#aptTime{display:block;width:100%;min-width:0;max-width:100%;padding:10px 6px;font-size:16px}
 `;
 document.head.appendChild(css);
 
@@ -162,7 +165,7 @@ function buildScreen(){
     <div class="section-title" style="margin:0" id="aptFormTitle">Нов час</div>
     <button class="btn secondary small" id="aptReset" type="button">Изчисти</button>
    </div>
-   <div class="form-grid">
+      <div class="form-grid ap-form-grid">
     <div class="field"><label>ДАТА</label><input id="aptDate" type="date"></div>
     <div class="field"><label>ЧАС</label><input id="aptTime" type="time"></div>
     <div class="field full"><label>ЗА КОГО / ЗАГЛАВИЕ</label><input id="aptTitle" maxlength="80" placeholder="Напр. Салон / преглед"></div>
