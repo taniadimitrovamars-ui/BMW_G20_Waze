@@ -2448,11 +2448,12 @@ html[data-theme="light"] #screen-garage .stat{
 
     <div id="hwSpotlightContainer"></div>
 
-            <details class="hw-more-menu">
+                        <details class="hw-more-menu">
      <summary>Още действия</summary>
      <div class="hw-more-actions" id="hwMoreActions">
       <button class="btn small" id="hwAddReminderBtn" type="button">＋ Добави напомняне</button>
       <button class="btn secondary small" id="hwOpenAllBtn" type="button">☰ Всички напомняния</button>
+      <div id="hwReminderActions"></div>
      </div>
     </details>
    </div>
@@ -4811,26 +4812,7 @@ function renderFinance(car){
  renderExpenseCharts(car,totals,container);
 }
 
-function quickAddOilReminder(){
- const car=activeCar();
- if(!car)return;
- const currentKm=safeNumber(car.details.mileage);
- const dueMileage=currentKm>0?currentKm+10000:10000;
- const dueDate=addMonths(today(),12);
- car.reminders.push(cleanRecord({
-  id:makeId(),
-  date:today(),
-  title:"Смяна на масло и филтри",
-  category:"Масло",
-  dueMileage,
-  dueDate,
-  notes:"Бързо добавено напомняне (+10 000 km / 12 мес.)",
-  completed:false
- },"reminder"));
- save();
- renderAll();
- showToast("Добавено напомняне за масло (+10 000 km)","good");
-}
+
 
 function renderHealthWidget(car){
  const widget=$("healthWidget");
@@ -4963,7 +4945,9 @@ function renderHealthWidget(car){
  meterFillEl.style.width=pct+"%";
  meterFillEl.style.background=meterColor;
 
- spotContainer.replaceChildren();
+  spotContainer.replaceChildren();
+ const reminderActions=$("hwReminderActions");
+ if(reminderActions)reminderActions.replaceChildren();
  if(!sorted.length){
   const emptyBox=document.createElement("div");
   emptyBox.className="alert good";
@@ -5004,11 +4988,7 @@ function renderHealthWidget(car){
  spotTop.append(left,badge);
  spot.append(spotTop);
 
-  const spotActions=document.createElement("div");
- spotActions.className="hw-spot-actions";
- spotActions.style.flexDirection="column";
-
- const doneBtn=document.createElement("button");
+  const doneBtn=document.createElement("button");
  doneBtn.type="button";
  doneBtn.className="btn good";
  doneBtn.textContent="✓ Отбележи като изпълнено";
@@ -5020,32 +5000,28 @@ function renderHealthWidget(car){
   showToast("Напомнянето е отбелязано като изпълнено","good");
  });
 
- const moreMenu=document.createElement("details");
- moreMenu.className="hw-reminder-more";
-
- const moreSummary=document.createElement("summary");
- moreSummary.textContent="Още действия";
-
- const moreActions=document.createElement("div");
- moreActions.className="hw-more-actions";
-
  const editBtn=document.createElement("button");
  editBtn.type="button";
  editBtn.className="btn secondary small";
  editBtn.textContent="✎ Редакция";
- editBtn.addEventListener("click",()=>openEditRecord("reminder",topItem));
+ editBtn.addEventListener("click",()=>{
+  const menu=$("hwReminderActions")?.closest("details");
+  if(menu)menu.open=false;
+  openEditRecord("reminder",topItem);
+ });
 
  const renewBtn=document.createElement("button");
  renewBtn.type="button";
  renewBtn.className="btn small";
  renewBtn.textContent="↻ Поднови интервала";
- renewBtn.addEventListener("click",()=>renewReminderRecord(topItem,activeCar()));
+ renewBtn.addEventListener("click",()=>{
+  const menu=$("hwReminderActions")?.closest("details");
+  if(menu)menu.open=false;
+  renewReminderRecord(topItem,activeCar());
+ });
 
- moreActions.append(editBtn,renewBtn);
- moreMenu.append(moreSummary,moreActions);
-
- spotActions.append(doneBtn,moreMenu);
- spot.append(spotActions);
+ if(reminderActions)reminderActions.append(editBtn,renewBtn);
+ spot.append(doneBtn);
  spotContainer.append(spot);
 }
 
@@ -6198,7 +6174,7 @@ $("quickGlanceBtn")?.addEventListener("click",()=>{
  openSheet("glance","⚡ Бърз поглед · "+(car.nick||car.details.model||"Машина"));
 });
 
-$("hwQuickOilBtn")?.addEventListener("click",quickAddOilReminder);
+
 $("hwAddReminderBtn")?.addEventListener("click",()=>openSheet("reminders","Ново напомняне"));
 $("hwOpenAllBtn")?.addEventListener("click",()=>{showScreen("service");showSeg("reminders")});
 $("dwAddDocBtn")?.addEventListener("click",()=>openSheet("documents","Нов документ"));
