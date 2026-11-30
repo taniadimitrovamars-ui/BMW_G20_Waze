@@ -1933,8 +1933,11 @@ html[data-theme="light"] .nav-btn.active{
 .app-launch-name{font-size:15px;font-weight:950;margin-bottom:4px}
 .app-launch-desc{font-size:11px;line-height:1.5;color:var(--muted)}
 .app-launch-arrow{font-size:23px;color:var(--accent);font-weight:800}
-.app-return-row{display:flex;justify-content:flex-start;margin:6px 0 10px}
+.app-return-row{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:30;margin:6px 0 10px}
 .app-return-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:8px 13px;font-size:11px;font-weight:850}
+details.mgu-reference-menu{position:static;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.mgu-reference-trigger{white-space:nowrap;cursor:pointer}
+.mgu-reference-content{position:absolute;top:calc(100% + 8px);right:0;z-index:100;width:min(520px,calc(100vw - 32px));max-height:70vh;overflow-y:auto;box-sizing:border-box;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
 
 @media(max-width:440px){
  .hw-footer-actions{padding-right:0}
@@ -2629,7 +2632,60 @@ html[data-theme="light"] #screen-garage .stat{
   </section>
 
   <section class="screen" id="screen-mgu">
-   <div class="app-return-row"><button class="app-return-btn" id="backFromMgu" type="button">← Към APP</button></div>
+      <div class="app-return-row">
+    <button class="app-return-btn" id="backFromMgu" type="button">← Към APP</button>
+    <details class="drop-panel mgu-reference-menu">
+     <summary class="app-return-btn mgu-reference-trigger">📘 Справочник</summary>
+     <div class="mgu-reference-content">
+      <details class="ref-box">
+       <summary>Инструменти и източници <span><span class="chev">▾</span></span></summary>
+       <div class="alert">
+        <div><strong>Инструмент за root:</strong> github.com/cauliflowermossgrape/idrive7-8-ssh-root (папка idrive7-8-ssh-root-main на Desktop)</div>
+        <div style="margin-top:6px"><strong>Магазин:</strong> github.com/robertnisipeanu/mgu-store</div>
+        <div style="margin-top:6px"><strong>Приложения (Waze on cluster):</strong> github.com/robertnisipeanu/idrive-apps</div>
+        <div style="margin-top:6px"><strong>Boot loop възстановяване:</strong> issue #63 в idrive-apps — дръж го отворен на телефона по време на флаша.</div>
+        <div style="margin-top:6px"><strong>Въпрос към автора:</strong> issue #99 в idrive-apps (без видим отговор към момента) — за „Not supported“ на Waze on cluster.</div>
+       </div>
+      </details>
+
+      <details class="ref-box">
+       <summary>Ако нещо се обърка <span><span class="chev">▾</span></span></summary>
+       <div class="alert danger">
+        <ul class="golden-rules">
+         <li><strong>Head unit-ът се рестартира в цикъл</strong> (лого, черен екран, лого…): не предприемай нищо в паника. Отвори issue #63 в idrive-apps — възстановяването там е през root SSH, който се отваря само за ~5 секунди на цикъл. Mac-ът с ключа остава свързан през ENET. Пиши веднага.</li>
+         <li><strong>„No route to host“:</strong> изключи Wi-Fi на Mac-а, провери кабела, колата да е будна.</li>
+         <li><strong>„Permission denied (publickey)“:</strong> не пускай втори флаш. Направи снимка.</li>
+         <li><strong>Store: „nothing was installed“:</strong> няма промяна в колата. Снимка на целия изход.</li>
+         <li><strong>Waze on cluster „Not supported“:</strong> спри и питай автора (issue #99).</li>
+         <li><strong>B7F8E5 не се трие:</strong> направи Persist (стъпка 5), после изтрий грешката.</li>
+         <li><strong>Нужни са ти кодираните стойности отново:</strong> виж стъпка 9 (връщане на кодирането).</li>
+        </ul>
+       </div>
+      </details>
+
+      <details class="ref-box">
+       <summary>Какво не е потвърдено <span><span class="chev">▾</span></span></summary>
+       <div class="alert warn">
+        <ul class="golden-rules">
+         <li>Авторът на idrive-apps не е потвърдил точно версия 11/2021.61 на софтуера (issue #99 без видим отговор). По други issue-та 21-07 е работила, но тази версия не е тествана от никого познат.</li>
+         <li>Точният текст на изхода на командите <code>persist</code>, <code>close</code>, на Waze on cluster и на BimmerCode Restore — дадени са само признаци за успех, не точен текст.</li>
+         <li>Дали <code>persist</code> и <code>close</code> влияят на Store-а и на Waze.</li>
+         <li>Точните имена на пунктове в менюто на BimmerCode за твоята версия на приложението.</li>
+         <li>Дали гаранцията или дилърът ще имат проблем със софтуера.</li>
+         <li>Дали бъдеща актуализация на iStep ще презапише промените (един потребител във форум пише, че новият софтуер изтрива кодирането).</li>
+        </ul>
+       </div>
+      </details>
+
+      <details class="ref-box">
+       <summary>Поверителност на облачния синх <span><span class="chev">▾</span></span></summary>
+       <div class="alert warn">
+        Профилът (вкл. VIN, ако го въведеш в полето РЕГИСТРАЦИЯ или БЕЛЕЖКИ) се синхронизира в облака (Supabase), ако влезеш с акаунт. Не споделяй акаунта си и не публикувай екранни снимки от приложението, съдържащи VIN номера — в съответствие със Златно правило №6 в таб „MGU“.
+       </div>
+      </details>
+     </div>
+    </details>
+   </div>
    <div class="panel">
     <div class="section-title">BMW MGU · ПЪЛНА ПРОЦЕДУРА</div>
     <div class="muted">Кликни върху стъпка, за да я разгънеш или свиеш. Отбелязвай квадратчето след реалното ѝ изпълнение.</div>
@@ -2754,64 +2810,7 @@ html[data-theme="light"] #screen-garage .stat{
 
    <div id="cloudSyncSlot"></div>
 
-   <details class="drop-panel">
-    <summary>
-     <div class="panel-lead">
-      <span class="panel-icon">📘</span>
-      <div>
-       <div>СПРАВОЧНИК MGU & WAZE</div>
-       <div class="drop-sub">Линкове, проблеми при грешки, непотвърдени неща и поверителност</div>
-      </div>
-     </div>
-     <span class="chev">▾</span>
-    </summary>
-    <details class="ref-box">
-     <summary>Инструменти и източници <span><span class="chev">▾</span></span></summary>
-     <div class="alert">
-      <div><strong>Инструмент за root:</strong> github.com/cauliflowermossgrape/idrive7-8-ssh-root (папка idrive7-8-ssh-root-main на Desktop)</div>
-      <div style="margin-top:6px"><strong>Магазин:</strong> github.com/robertnisipeanu/mgu-store</div>
-      <div style="margin-top:6px"><strong>Приложения (Waze on cluster):</strong> github.com/robertnisipeanu/idrive-apps</div>
-      <div style="margin-top:6px"><strong>Boot loop възстановяване:</strong> issue #63 в idrive-apps — дръж го отворен на телефона по време на флаша.</div>
-      <div style="margin-top:6px"><strong>Въпрос към автора:</strong> issue #99 в idrive-apps (без видим отговор към момента) — за „Not supported“ на Waze on cluster.</div>
-     </div>
-    </details>
-
-    <details class="ref-box">
-     <summary>Ако нещо се обърка <span><span class="chev">▾</span></span></summary>
-     <div class="alert danger">
-      <ul class="golden-rules">
-       <li><strong>Head unit-ът се рестартира в цикъл</strong> (лого, черен екран, лого…): не предприемай нищо в паника. Отвори issue #63 в idrive-apps — възстановяването там е през root SSH, който се отваря само за ~5 секунди на цикъл. Mac-ът с ключа остава свързан през ENET. Пиши веднага.</li>
-       <li><strong>„No route to host“:</strong> изключи Wi-Fi на Mac-а, провери кабела, колата да е будна.</li>
-       <li><strong>„Permission denied (publickey)“:</strong> не пускай втори флаш. Направи снимка.</li>
-       <li><strong>Store: „nothing was installed“:</strong> няма промяна в колата. Снимка на целия изход.</li>
-       <li><strong>Waze on cluster „Not supported“:</strong> спри и питай автора (issue #99).</li>
-       <li><strong>B7F8E5 не се трие:</strong> направи Persist (стъпка 5), после изтрий грешката.</li>
-       <li><strong>Нужни са ти кодираните стойности отново:</strong> виж стъпка 9 (връщане на кодирането).</li>
-      </ul>
-     </div>
-    </details>
-
-    <details class="ref-box">
-     <summary>Какво не е потвърдено <span><span class="chev">▾</span></span></summary>
-     <div class="alert warn">
-      <ul class="golden-rules">
-       <li>Авторът на idrive-apps не е потвърдил точно версия 11/2021.61 на софтуера (issue #99 без видим отговор). По други issue-та 21-07 е работила, но тази версия не е тествана от никого познат.</li>
-       <li>Точният текст на изхода на командите <code>persist</code>, <code>close</code>, на Waze on cluster и на BimmerCode Restore — дадени са само признаци за успех, не точен текст.</li>
-       <li>Дали <code>persist</code> и <code>close</code> влияят на Store-а и на Waze.</li>
-       <li>Точните имена на пунктове в менюто на BimmerCode за твоята версия на приложението.</li>
-       <li>Дали гаранцията или дилърът ще имат проблем със софтуера.</li>
-       <li>Дали бъдеща актуализация на iStep ще презапише промените (един потребител във форум пише, че новият софтуер изтрива кодирането).</li>
-      </ul>
-     </div>
-    </details>
-
-    <details class="ref-box">
-     <summary>Поверителност на облачния синх <span><span class="chev">▾</span></span></summary>
-     <div class="alert warn">
-      Профилът (вкл. VIN, ако го въведеш в полето РЕГИСТРАЦИЯ или БЕЛЕЖКИ) се синхронизира в облака (Supabase), ако влезеш с акаунт. Не споделяй акаунта си и не публикувай екранни снимки от приложението, съдържащи VIN номера — в съответствие със Златно правило №6 в таб „MGU“.
-     </div>
-    </details>
-   </details>
+   
 
    <details class="drop-panel">
     <summary>
