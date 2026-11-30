@@ -5634,7 +5634,25 @@ function renderRecords(containerId,records,type,car){
     calendar.addEventListener("click",()=>exportDocumentToCalendar(record));
    }
 
-   actions.append(calendar,del);
+      const calendarConfirmation=document.createElement("button");
+   calendarConfirmation.type="button";
+   calendarConfirmation.className=record.calendarAdded?"btn good small":"btn secondary small";
+   calendarConfirmation.textContent=record.calendarAdded?"✓ В календара":"✓ Потвърди добавянето";
+   calendarConfirmation.title=record.calendarAdded
+    ?"Добавянето е потвърдено ръчно"
+    :"Потвърди, че си добавил събитието в iPhone Календар";
+
+   calendarConfirmation.disabled=record.calendarAdded===true||!calendarDate||!toIsoDate(calendarDate);
+
+   calendarConfirmation.addEventListener("click",()=>{
+    if(record.calendarAdded===true)return;
+    record.calendarAdded=true;
+    save();
+    renderAll();
+    showToast("Добавянето в календара е потвърдено","good");
+   });
+
+   actions.append(calendar,calendarConfirmation,del);
   }else{
    const edit=document.createElement("button");
    edit.type="button";
@@ -5902,15 +5920,21 @@ function addReminder(){
  if(editingRecord&&editingRecord.type==="reminders"){
   const idx=car.reminders.findIndex(r=>r.id===editingRecord.id);
   if(idx>=0){
-   const existing=car.reminders[idx];
+      const existing=car.reminders[idx];
+   const newTitle=getVal("rTitle");
+   const newDueDate=getVal("rDate");
+   const calendarDetailsChanged=
+    existing.title!==newTitle||existing.dueDate!==newDueDate;
+
    car.reminders[idx]=cleanRecord({
     ...existing,
     id:existing.id,
-    title:getVal("rTitle"),
-    dueDate:getVal("rDate"),
+    title:newTitle,
+    dueDate:newDueDate,
     dueMileage:getVal("rMileage"),
     category:getVal("rCategory"),
-    notes:getVal("rNotes")
+    notes:getVal("rNotes"),
+    calendarAdded:calendarDetailsChanged?false:existing.calendarAdded
    },"reminder");
    save();renderAll();closeSheet();
    showToast("Напомнянето е обновено","good");
