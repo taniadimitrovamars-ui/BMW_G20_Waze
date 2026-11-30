@@ -3835,6 +3835,7 @@ function cleanRecord(record,type){
   result.dueDate=safeText(r.dueDate,40);result.dueMileage=safeNumber(r.dueMileage);
   result.completed=r.completed===true;result.category=safeText(r.category,80);
   result.sourceServiceId=safeText(r.sourceServiceId,100);
+  result.calendarAdded=r.calendarAdded===true;
  }
  if(type==="modification"){
   result.category=safeText(r.category,100);
@@ -3844,6 +3845,7 @@ function cleanRecord(record,type){
  if(type==="document"){
   result.fileName=safeText(r.fileName,200);result.fileUrl=safeHttpUrl(r.fileUrl);
   result.documentType=safeText(r.documentType,100);
+  result.calendarAdded=r.calendarAdded===true;
  }
  return result;
 }
