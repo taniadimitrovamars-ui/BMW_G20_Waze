@@ -19,6 +19,7 @@ const OPTIONAL_ASSETS = [
   "./favicon.ico",
   "./cloud-sync.js",
   "./wallet.js",
+  "./appointments.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
