@@ -4307,12 +4307,9 @@ function closeSheet(){
 function renderGarage(){
  const bar=$("garageBar");
  bar.replaceChildren();
-
  $("garageEmpty").classList.toggle("hidden",cars.length>0);
  $("mainContent").classList.toggle("hidden",cars.length===0);
  bar.classList.toggle("hidden",cars.length===0);
-
- garageMenuOpen=false;
 
  if(!cars.length){
   updateFab();
@@ -4320,76 +4317,140 @@ function renderGarage(){
   return;
  }
 
- const track=document.createElement("div");
- track.className="garage-quick-glance";
- track.setAttribute("aria-label","Моите превозни средства");
+ const current=activeCar()||cars[0];
+ const row=document.createElement("div");
+ row.className="garage-selector-row";
 
- cars.forEach(car=>{
-  const isCurrent=car.vin===activeVin;
-  const isAtv=getVehicleIcon(car)==="🛞";
+ const trigger=document.createElement("button");
+ trigger.type="button";
+ trigger.className="garage-dropdown-trigger"+(garageMenuOpen?" open":"");
+ trigger.setAttribute("aria-expanded",garageMenuOpen?"true":"false");
 
-  const item=document.createElement("button");
-  item.type="button";
-  item.className="garage-quick-card"+(isCurrent?" active":"");
-  item.setAttribute("aria-pressed",isCurrent?"true":"false");
+ const left=document.createElement("div");
+ left.className="gdt-left";
 
-  const icon=document.createElement("div");
-  icon.className="gq-icon";
-  icon.textContent=getVehicleIcon(car);
+ const iconBox=document.createElement("div");
+ iconBox.className="gdt-icon";
+ iconBox.textContent=getVehicleIcon(current);
 
-  const info=document.createElement("div");
-  info.className="gq-info";
+ const textBox=document.createElement("div");
+ textBox.className="gdt-text";
 
-  const name=document.createElement("div");
-  name.className="gq-name";
-  name.textContent=car.nick||car.details.model||car.vin;
+ const nameEl=document.createElement("div");
+ nameEl.className="gdt-name";
+ nameEl.textContent=current.nick||current.details.model||current.vin;
 
-  const meta=document.createElement("div");
-  meta.className="gq-meta";
+ const subEl=document.createElement("div");
+ subEl.className="gdt-sub";
+ const subParts=[
+  [current.details.make,current.details.model].filter(Boolean).join(" "),
+  current.details.year?String(current.details.year):"",
+  current.details.registration||""
+ ].filter(Boolean);
+ subEl.textContent=subParts.length?subParts.join(" · "):("ID: "+current.vin);
 
-  const parts=[
-   isAtv?"ATV":"АВТОМОБИЛ",
-   car.details.year?String(car.details.year):"",
-   safeNumber(car.details.mileage)
-    ?safeNumber(car.details.mileage).toLocaleString("bg-BG")+" km":""
-  ].filter(Boolean);
+ textBox.append(nameEl,subEl);
+ left.append(iconBox,textBox);
 
-  meta.textContent=parts.join(" · ");
+ const right=document.createElement("div");
+ right.className="gdt-right";
 
-  info.append(name,meta);
-  item.append(icon,info);
+ const countPill=document.createElement("span");
+ countPill.className="gdt-count";
+ countPill.textContent=(cars.findIndex(c=>c.vin===current.vin)+1)+"/"+cars.length;
 
-  if(isCurrent){
-   const active=document.createElement("span");
-   active.className="gq-active";
-   active.textContent="✓";
-   item.append(active);
-  }
+ const arrow=document.createElement("span");
+ arrow.className="gdt-arrow";
+ arrow.textContent="▾";
 
-  item.addEventListener("click",()=>{
-   if(activeVin===car.vin)return;
+ right.append(countPill,arrow);
+ trigger.append(left,right);
 
-   activeVin=car.vin;
-   garageMenuOpen=false;
-   save();
-   renderAll();
+ trigger.addEventListener("click",e=>{
+  e.stopPropagation();
+  garageMenuOpen=!garageMenuOpen;
+  renderGarage();
+ });
+
+ row.append(trigger);
+ bar.append(row);
+
+ if(garageMenuOpen){
+  const menu=document.createElement("div");
+  menu.className="garage-dropdown-menu";
+  menu.setAttribute("role","listbox");
+
+  cars.forEach(car=>{
+   const isCurrent=car.vin===activeVin;
+   const isAtv=getVehicleIcon(car)==="🛞";
+   const item=document.createElement("button");
+   item.type="button";
+   item.className="garage-menu-item"+(isCurrent?" active":"");
+
+   const mLeft=document.createElement("div");
+   mLeft.className="gmi-left";
+
+   const mBadge=document.createElement("div");
+   mBadge.className="gmi-badge";
+   mBadge.textContent=getVehicleIcon(car);
+
+   const mInfo=document.createElement("div");
+   mInfo.className="gmi-info";
+
+   const mTitle=document.createElement("div");
+   mTitle.className="gmi-title";
+   mTitle.textContent=car.nick||car.details.model||car.vin;
+
+   const mMeta=document.createElement("div");
+   mMeta.className="gmi-meta";
+   const mParts=[
+    [car.details.make,car.details.model].filter(Boolean).join(" "),
+    car.details.registration||"",
+    safeNumber(car.details.mileage)?(safeNumber(car.details.mileage).toLocaleString("bg-BG")+" km"):""
+   ].filter(Boolean);
+   mMeta.textContent=mParts.length?mParts.join(" · "):car.vin;
+
+   mInfo.append(mTitle,mMeta);
+   mLeft.append(mBadge,mInfo);
+
+   const mRight=document.createElement("div");
+   mRight.className="gmi-right";
+
+   const typePill=document.createElement("span");
+   typePill.className="gmi-type-pill"+(isAtv?" atv":"");
+   typePill.textContent=isAtv?"ATV":"КОЛА";
+   mRight.append(typePill);
+
+   if(isCurrent){
+    const dot=document.createElement("span");
+    dot.className="gmi-active-dot";
+    dot.textContent="✓";
+    mRight.append(dot);
+   }
+
+   item.append(mLeft,mRight);
+   item.addEventListener("click",()=>{
+    activeVin=car.vin;
+    garageMenuOpen=false;
+    save();
+    renderAll();
+   });
+   menu.append(item);
   });
 
-  track.append(item);
- });
+  const menuAddBtn=document.createElement("button");
+  menuAddBtn.type="button";
+  menuAddBtn.className="garage-menu-add";
+  menuAddBtn.textContent="＋ Добави автомобил или ATV";
+  menuAddBtn.addEventListener("click",()=>{
+   garageMenuOpen=false;
+   renderGarage();
+   openSheet("car","Ново превозно средство");
+  });
+  menu.append(menuAddBtn);
 
- const addButton=document.createElement("button");
- addButton.type="button";
- addButton.className="garage-quick-add";
- addButton.textContent="+";
- addButton.setAttribute("aria-label","Добави автомобил или ATV");
-
- addButton.addEventListener("click",()=>{
-  openSheet("car","Ново превозно средство");
- });
-
- track.append(addButton);
- bar.append(track);
+  bar.append(menu);
+ }
 
  updateFab();
  refreshTopCloudButton();
