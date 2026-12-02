@@ -6799,13 +6799,17 @@ function drawMlogChart(){
   ctx.stroke();
  });
 
- const inspect=clientX=>{
+  const inspect=clientX=>{
   const rect=canvas.getBoundingClientRect();
   const ratio=Math.max(0,Math.min(1,(clientX-rect.left-pad.l)/Math.max(1,pw)));
   const idx=Math.round(z0+ratio*(z1-z0));
   const ro=$("mlogRo");if(!ro)return;
   const parts=seriesList.map(sr=>{const v=sr.col.values[idx];return`${sr.label}: ${Number.isFinite(v)?v.toFixed(2):"—"}`;});
-  ro.textContent=`#${idx} · ${parts.join(" | ")}`;
+  const hpfpSeries=seriesList.find(sr=>Array.isArray(sr.rpmValues));
+  const rpmValue=hpfpSeries?.rpmValues[idx];
+  const sampleIndex=(hpfpSeries?.sampleOffset||0)+idx;
+  const rpmText=Number.isFinite(rpmValue)?` · RPM: ${Math.round(rpmValue)}`:"";
+  ro.textContent=`#${sampleIndex}${rpmText} · ${parts.join(" | ")}`;
  };
 
  let dragStart=null;
