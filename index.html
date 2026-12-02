@@ -6612,7 +6612,7 @@ function renderMlogBar(){
  const has=mlogState.tab==="one"?Boolean(mlogState.slots[mlogState.active]):Boolean(mlogState.slots.A&&mlogState.slots.B);
  bar.style.display=has?"block":"none";
  if(!has)return;
-   const modes=[["all","Всички"],["boost","Буст & AFR"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."],["hpfp","HPFP налягане"]];
+      const modes=[["all","Всички"],["boost","Буст налягане"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."],["hpfp","HPFP налягане"]];
  $("mlogModes").innerHTML=modes.map(([id,lbl])=>`<button type="button" class="filter-chip ${mlogState.mode===id?"active":""}" data-mlog-mode="${id}">${lbl}</button>`).join("");
  $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{
   mlogState.mode=b.dataset.mlogMode;
@@ -6666,8 +6666,7 @@ function renderOneMlog(s,slotName){
       <div class="mlog-grid4" style="margin-top:12px">
     <div class="stat"><div class="mlog-k">Макс. буст</div><div class="mlog-v">${an.stBoost?an.stBoost.max.toFixed(2)+" bar":"—"}</div><div class="hw-metric-sub">${an.stTgt?"Цел: "+an.stTgt.max.toFixed(2)+" bar":"Няма target"}</div></div>
     <div class="stat"><div class="mlog-k">Мин. AFR</div><div class="mlog-v">${an.stAfr?an.stAfr.min.toFixed(1):"—"}</div><div class="hw-metric-sub">${an.stAfr?"Макс: "+an.stAfr.max.toFixed(1):"—"}</div></div>
-    <div class="stat"><div class="mlog-k">HPFP Actual</div><div class="mlog-v">${an.stRailAct?an.stRailAct.max.toFixed(0)+" bar":"—"}</div><div class="hw-metric-sub">Максимално реално налягане</div></div>
-    <div class="stat"><div class="mlog-k">HPFP Target</div><div class="mlog-v">${an.stRailTgt?an.stRailTgt.max.toFixed(0)+" bar":"—"}</div><div class="hw-metric-sub">Максимално зададено налягане</div></div>
+        <div class="stat"><div class="mlog-k">HPFP налягане</div><div class="mlog-v">${an.stRailAct?an.stRailAct.max.toFixed(0)+" bar":"—"}</div><div class="hw-metric-sub">${an.stRailTgt?"Target: "+an.stRailTgt.max.toFixed(0)+" bar":"Няма target"}</div></div>
     <div class="stat"><div class="mlog-k">Аванс корекция</div><div class="mlog-v ${an.minKnock<-2?"mlog-bad":an.minKnock<0?"mlog-mid":"mlog-good"}">${an.minKnock.toFixed(1)}°</div><div class="hw-metric-sub">Най-ниска стойност</div></div>
     <div class="stat"><div class="mlog-k">Knock Detected</div><div class="mlog-v ${an.knockDetected===null?"":an.knockDetected.detected?"mlog-bad":"mlog-good"}">${an.knockDetected===null?"—":an.knockDetected.detected?"ОТЧЕТЕН":"НЕ"}</div><div class="hw-metric-sub">${an.knockDetected===null?"Няма канал":"Активни проби: "+an.knockDetected.activeSamples}</div></div>
     <div class="stat"><div class="mlog-k">Макс. IAT</div><div class="mlog-v ${an.stIat&&an.stIat.max>=55?"mlog-mid":""}">${an.stIat?an.stIat.max.toFixed(0)+"°C":"—"}</div><div class="hw-metric-sub">${an.stEct?"ECT: "+an.stEct.max.toFixed(0)+"°C":"—"}</div></div>
@@ -6734,10 +6733,9 @@ function seriesForMode(s,mode){
   return out;
  }
 
- if(mode==="all"||mode==="boost"){
+  if(mode==="all"||mode==="boost"){
   if(bAct)out.push({label:"Boost Act (bar)",col:bAct,color:"#258bff"});
   if(bTgt)out.push({label:"Boost Tgt (bar)",col:bTgt,color:"#28c58a"});
-  if(mode==="boost"&&afr)out.push({label:"AFR",col:afr,color:"#f0b547"});
  }
  if(mode==="all"||mode==="timing"){
   const pal=["#f06464","#f0b547","#a78bfa","#38bdf8","#28c58a","#fb923c"];
@@ -6806,7 +6804,7 @@ function drawMlogChart(){
  });
 
  seriesList.forEach(sr=>{
-  ctx.strokeStyle=sr.color;ctx.lineWidth=1.8;ctx.beginPath();
+    ctx.strokeStyle=sr.color;ctx.lineWidth=(mlogState.tab==="one"&&(mlogState.mode==="boost"||mlogState.mode==="hpfp"))?3:1.8;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();
   let started=false;
   for(let i=z0;i<=z1;i++){
    const v=sr.col.values[i];if(!Number.isFinite(v)){started=false;continue;}
