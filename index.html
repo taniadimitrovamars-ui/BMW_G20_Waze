@@ -6600,7 +6600,7 @@ function renderMlogBar(){
  const has=mlogState.tab==="one"?Boolean(mlogState.slots[mlogState.active]):Boolean(mlogState.slots.A&&mlogState.slots.B);
  bar.style.display=has?"block":"none";
  if(!has)return;
- const modes=[["all","Всички"],["boost","Буст & AFR"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."]];
+   const modes=[["all","Всички"],["boost","Буст & AFR"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."],["hpfp","HPFP налягане"]];
  $("mlogModes").innerHTML=modes.map(([id,lbl])=>`<button type="button" class="filter-chip ${mlogState.mode===id?"active":""}" data-mlog-mode="${id}">${lbl}</button>`).join("");
  $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{
   mlogState.mode=b.dataset.mlogMode;
@@ -6707,6 +6707,20 @@ function seriesForMode(s,mode){
  const wg=findCol(cols,["wgdc","wastegate"]);
  const iat=findIatCol(cols);
  const out=[];
+
+ if(mode==="hpfp"){
+  const hpfpAct=findCol(cols,["hpfp act"]);
+  const hpfpTgt=findCol(cols,["hpfp (target)"]);
+  const pull=s.pulls[mlogState.pullIdx[mlogState.active]||0]||null;
+  const start=pull?pull.start:0;
+  const end=pull?pull.end:Math.max(0,(rpm?.values.length||0)-1);
+  const sliceValues=col=>col?{...col,values:col.values.slice(start,end+1)}:null;
+  const rpmValues=rpm?rpm.values.slice(start,end+1):[];
+  if(hpfpAct)out.push({label:"HPFP Actual (bar)",col:sliceValues(hpfpAct),color:"#258bff",rpmValues,sampleOffset:start});
+  if(hpfpTgt)out.push({label:"HPFP Target (bar)",col:sliceValues(hpfpTgt),color:"#28c58a",rpmValues,sampleOffset:start});
+  return out;
+ }
+
  if(mode==="all"||mode==="boost"){
   if(bAct)out.push({label:"Boost Act (bar)",col:bAct,color:"#258bff"});
   if(bTgt)out.push({label:"Boost Tgt (bar)",col:bTgt,color:"#28c58a"});
