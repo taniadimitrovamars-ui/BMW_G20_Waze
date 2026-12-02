@@ -6446,7 +6446,8 @@ function analyzeLog(parsed,pull){
  const boostTgt=findBoostTarget(cols);
  const afrAct=findCol(cols,["afr","lambda","air fuel"]);
  const wgdc=findCol(cols,["wgdc","wastegate"]);
-  const knockCols=findAllCols(cols,["timing corr","ign corr"]);
+    const knockCols=findAllCols(cols,["timing corr","ign corr"]);
+ const knockDetectedCol=findCol(cols,["knock detected"]);
  const stft=findCol(cols,["stft","fuel trim short","short term"]);
  const ltft=findCol(cols,["ltft","fuel trim long","long term"]);
  const iat=findIatCol(cols);
@@ -6457,6 +6458,17 @@ function analyzeLog(parsed,pull){
  const stWg=statsInRange(wgdc,a,b),stStft=statsInRange(stft,a,b),stLtft=statsInRange(ltft,a,b);
  const stIat=statsInRange(iat,a,b),stEct=statsInRange(ect,a,b);
  const stRailAct=statsInRange(railAct,a,b),stRailTgt=statsInRange(railTgt,a,b),stRpm=statsInRange(rpmCol,a,b);
+
+ let knockDetectedSamples=0;
+ if(knockDetectedCol){
+  for(let i=a;i<=b;i++){
+   if(Number.isFinite(knockDetectedCol.values[i])&&knockDetectedCol.values[i]>0)knockDetectedSamples++;
+  }
+ }
+ const knockDetected=knockDetectedCol?{
+  detected:knockDetectedSamples>0,
+  activeSamples:knockDetectedSamples
+ }:null;
 
  let minKnock=0;
  const knockByCyl=knockCols.map(c=>{const s=statsInRange(c,a,b);const m=s?s.min:0;if(m<minKnock)minKnock=m;return{name:c.name,min:m};});
@@ -6499,7 +6511,7 @@ function analyzeLog(parsed,pull){
   }
   cyls.push({n,has:Boolean(st),min:st?Math.min(0,st.min):0,rpmAt:Number.isFinite(rpmAt)?Math.round(rpmAt):null});
  }
-  return{stBoost,stTgt,stAfr,stWg,stStft,stLtft,stIat,stEct,stRailAct,stRailTgt,stRpm,minKnock,maxBoostDev,events,score,cyls};
+  return{stBoost,stTgt,stAfr,stWg,stStft,stLtft,stIat,stEct,stRailAct,stRailTgt,stRpm,minKnock,knockDetected,maxBoostDev,events,score,cyls};
 }
 
 function buildSlot(name,fileName,csvText){
@@ -6657,6 +6669,7 @@ function renderOneMlog(s,slotName){
     <div class="stat"><div class="mlog-k">HPFP Actual</div><div class="mlog-v">${an.stRailAct?an.stRailAct.max.toFixed(0)+" bar":"—"}</div><div class="hw-metric-sub">Максимално реално налягане</div></div>
     <div class="stat"><div class="mlog-k">HPFP Target</div><div class="mlog-v">${an.stRailTgt?an.stRailTgt.max.toFixed(0)+" bar":"—"}</div><div class="hw-metric-sub">Максимално зададено налягане</div></div>
     <div class="stat"><div class="mlog-k">Аванс корекция</div><div class="mlog-v ${an.minKnock<-2?"mlog-bad":an.minKnock<0?"mlog-mid":"mlog-good"}">${an.minKnock.toFixed(1)}°</div><div class="hw-metric-sub">Най-ниска стойност</div></div>
+    <div class="stat"><div class="mlog-k">Knock Detected</div><div class="mlog-v ${an.knockDetected===null?"":an.knockDetected.detected?"mlog-bad":"mlog-good"}">${an.knockDetected===null?"—":an.knockDetected.detected?"ОТЧЕТЕН":"НЕ"}</div><div class="hw-metric-sub">${an.knockDetected===null?"Няма канал":"Активни проби: "+an.knockDetected.activeSamples}</div></div>
     <div class="stat"><div class="mlog-k">Макс. IAT</div><div class="mlog-v ${an.stIat&&an.stIat.max>=55?"mlog-mid":""}">${an.stIat?an.stIat.max.toFixed(0)+"°C":"—"}</div><div class="hw-metric-sub">${an.stEct?"ECT: "+an.stEct.max.toFixed(0)+"°C":"—"}</div></div>
    </div>
   </div>
