@@ -6351,8 +6351,9 @@ function parseCsv(text){
   const cells=split(lines[r]);
   cols.forEach((c,i)=>{const v=parseFloat(String(cells[i]??"").replace(",","."));c.values.push(Number.isFinite(v)?v:NaN);});
  }
-  const UNIT_RULES={
+    const UNIT_RULES={
   hpa:{to:"bar",mul:0.001,add:0},mbar:{to:"bar",mul:0.001,add:0},kpa:{to:"bar",mul:0.01,add:0},
+  mpa:{to:"bar",mul:10,add:0},
   psi:{to:"bar",mul:0.0689476,add:0},bar:{to:"bar",mul:1,add:0},
   f:{to:"°C",mul:1/1.8,add:-32/1.8},degf:{to:"°C",mul:1/1.8,add:-32/1.8},
   c:{to:"°C",mul:1,add:0},degc:{to:"°C",mul:1,add:0}
@@ -6445,7 +6446,7 @@ function analyzeLog(parsed,pull){
  const boostTgt=findBoostTarget(cols);
  const afrAct=findCol(cols,["afr","lambda","air fuel"]);
  const wgdc=findCol(cols,["wgdc","wastegate"]);
- const knockCols=findAllCols(cols,["timing corr","knock","ign corr"]);
+  const knockCols=findAllCols(cols,["timing corr","ign corr"]);
  const stft=findCol(cols,["stft","fuel trim short","short term"]);
  const ltft=findCol(cols,["ltft","fuel trim long","long term"]);
  const iat=findIatCol(cols);
