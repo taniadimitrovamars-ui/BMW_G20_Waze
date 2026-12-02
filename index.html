@@ -6765,11 +6765,16 @@ function drawMlogChart(){
  const z0=mlogState.zoom?Math.max(0,Math.min(totalLen-2,mlogState.zoom[0])):0;
  const z1=mlogState.zoom?Math.max(z0+1,Math.min(totalLen-1,mlogState.zoom[1])):totalLen-1;
 
- let minV=Infinity,maxV=-Infinity;
- seriesList.forEach(sr=>{
-  for(let i=z0;i<=z1;i++){const v=sr.col.values[i];if(Number.isFinite(v)){if(v<minV)minV=v;if(v>maxV)maxV=v;}}
- });
- if(!Number.isFinite(minV)||minV===maxV){minV=0;maxV=1;}
+  let minV=Infinity,maxV=-Infinity;
+ if(mlogState.mode==="hpfp"){
+  minV=0;
+  maxV=400;
+ }else{
+  seriesList.forEach(sr=>{
+   for(let i=z0;i<=z1;i++){const v=sr.col.values[i];if(Number.isFinite(v)){if(v<minV)minV=v;if(v>maxV)maxV=v;}}
+  });
+  if(!Number.isFinite(minV)||minV===maxV){minV=0;maxV=1;}
+ }
 
  ctx.strokeStyle=isLight?"rgba(19,32,48,.1)":"rgba(240,245,252,.09)";ctx.lineWidth=1;
  for(let g=0;g<=4;g++){
