@@ -6617,7 +6617,7 @@ function renderMlogBar(){
       const modes=[["all","Всички"],["boost","Буст налягане"],["timing","Аванс / Knock"],["fuel","Гориво & Темп."],["hpfp","HPFP налягане"]];
  $("mlogModes").innerHTML=modes.map(([id,lbl])=>`<button type="button" class="filter-chip ${mlogState.mode===id?"active":""}" data-mlog-mode="${id}">${lbl}</button>`).join("");
  $("mlogModes").querySelectorAll("[data-mlog-mode]").forEach(b=>b.addEventListener("click",()=>{
-  mlogState.mode=b.dataset.mlogMode;
+    mlogState.mode=b.dataset.mlogMode;mlogState.zoom=null;
   renderMlogBar();
   renderMlogView();
  }));
@@ -6743,7 +6743,8 @@ function seriesForMode(s,mode){
   const pal=["#f06464","#f0b547","#a78bfa","#38bdf8","#28c58a","#fb923c"];
   knock.forEach((c,i)=>out.push({label:"Корекция Ц"+(i+1),col:c,color:pal[i%pal.length]}));
  }
- if(mode==="all"||mode==="fuel"){
+  if(mode==="all"||mode==="fuel"){
+  if(afr)out.push({label:"AFR",col:afr,color:"#e879f9"});
   if(wg)out.push({label:"WGDC %",col:wg,color:"#38bdf8"});
   if(iat)out.push({label:"IAT °C",col:iat,color:"#f0b547"});
  }
@@ -6760,7 +6761,8 @@ function drawMlogChart(){
  const isLight=document.documentElement.dataset.theme==="light";
  ctx.fillStyle=isLight?"#f4f7fb":"#0b111a";ctx.fillRect(0,0,w,h);
 
- const pad={l:42,r:12,t:24,b:22},pw=Math.max(40,w-pad.l-pad.r),ph=Math.max(40,h-pad.t-pad.b);
+  const pad={l:42,r:12,t:24,b:22},pw=Math.max(40,w-pad.l-pad.r);
+ let ph=Math.max(40,h-pad.t-pad.b);
  let seriesList=[];
  if(mlogState.tab==="cmp"){
   const a=mlogState.slots.A,b=mlogState.slots.B;if(!a||!b)return;
@@ -6772,6 +6774,18 @@ function drawMlogChart(){
   seriesList=seriesForMode(s,mlogState.mode);
  }
  if(!seriesList.length)return;
+ ctx.font="9.5px ui-monospace,Menlo,monospace";
+ const legendRows=[[]];
+ let legendX=pad.l;
+ seriesList.forEach(sr=>{
+  const itemW=ctx.measureText(sr.label).width+22;
+  if(legendX+itemW>w-pad.r&&legendRows[legendRows.length-1].length){legendRows.push([]);legendX=pad.l;}
+  legendRows[legendRows.length-1].push(sr);
+  legendX+=itemW;
+ });
+ pad.t=24+(legendRows.length-1)*13;
+ ph=Math.max(40,h-pad.t-pad.b);
+ const normalize=mlogState.tab==="one"&&(mlogState.mode==="all"||mlogState.mode==="fuel");
 
  const totalLen=Math.max(...seriesList.map(x=>x.col.values.length));
  if(totalLen<2)return;
@@ -6789,20 +6803,33 @@ function drawMlogChart(){
   if(!Number.isFinite(minV)||minV===maxV){minV=0;maxV=1;}
  }
 
- ctx.strokeStyle=isLight?"rgba(19,32,48,.1)":"rgba(240,245,252,.09)";ctx.lineWidth=1;
+  if(normalize){
+  seriesList.forEach(sr=>{
+   let lo=Infinity,hi=-Infinity;
+   for(let i=z0;i<=z1;i++){const v=sr.col.values[i];if(Number.isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v;}}
+   if(!Number.isFinite(lo)||lo===hi){lo=Number.isFinite(lo)?lo-1:0;hi=lo+2;}
+   sr.lo=lo;sr.hi=hi;
+  });
+  minV=0;maxV=100;
+ }
+ctx.strokeStyle=isLight?"rgba(19,32,48,.1)":"rgba(240,245,252,.09)";ctx.lineWidth=1;
  for(let g=0;g<=4;g++){
   const gy=pad.t+(ph*g)/4;
   ctx.beginPath();ctx.moveTo(pad.l,gy);ctx.lineTo(w-pad.r,gy);ctx.stroke();
   const val=maxV-((maxV-minV)*g)/4;
   ctx.fillStyle=isLight?"#63758a":"#8c9cb0";ctx.font="9px ui-monospace,Menlo,monospace";
-  ctx.fillText(val.toFixed(1),4,gy+3);
+    ctx.fillText(normalize?Math.round(val)+"%":val.toFixed(1),4,gy+3);
  }
 
- let lx=pad.l;ctx.font="9.5px ui-monospace,Menlo,monospace";
- seriesList.forEach(sr=>{
-  ctx.fillStyle=sr.color;ctx.fillRect(lx,6,8,8);
-  ctx.fillStyle=isLight?"#132030":"#f0f5fc";ctx.fillText(sr.label,lx+11,13);
-  lx+=ctx.measureText(sr.label).width+22;
+  ctx.font="9.5px ui-monospace,Menlo,monospace";
+ legendRows.forEach((row,ri)=>{
+  let lx=pad.l;
+  const ly=6+ri*13;
+  row.forEach(sr=>{
+   ctx.fillStyle=sr.color;ctx.fillRect(lx,ly,8,8);
+   ctx.fillStyle=isLight?"#132030":"#f0f5fc";ctx.fillText(sr.label,lx+11,ly+7);
+   lx+=ctx.measureText(sr.label).width+22;
+  });
  });
 
  seriesList.forEach(sr=>{
@@ -6811,7 +6838,8 @@ function drawMlogChart(){
   for(let i=z0;i<=z1;i++){
    const v=sr.col.values[i];if(!Number.isFinite(v)){started=false;continue;}
    const x=pad.l+((i-z0)/Math.max(1,z1-z0))*pw;
-   const y=pad.t+ph-((v-minV)/(maxV-minV))*ph;
+      const nv=normalize?((v-sr.lo)/(sr.hi-sr.lo))*100:v;
+   const y=pad.t+ph-((nv-minV)/(maxV-minV))*ph;
    if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
   }
   ctx.stroke();
@@ -6899,6 +6927,7 @@ $("mlogOpenAi")?.addEventListener("click",async()=>{
  showToast("Отчетът е копиран — постави го в избрания AI чат","good");
 });
 
+window.addEventListener("resize",()=>{if(document.getElementById("screen-logs")?.classList.contains("active"))drawMlogChart();});
 window.mlogRedraw=drawMlogChart;
 loadMlogSaved();
 renderMlogAll();
