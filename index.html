@@ -6472,13 +6472,15 @@ function analyzeLog(parsed,pull){
 
  let minKnock=0;
  const knockByCyl=knockCols.map(c=>{const s=statsInRange(c,a,b);const m=s?s.min:0;if(m<minKnock)minKnock=m;return{name:c.name,min:m};});
+  const tpsCol=findCol(cols,["throttle angle","accel. ped","accel ped","pedal","throttle"]);
+ const wotAt=i=>pull?true:(!tpsCol||(Number.isFinite(tpsCol.values[i])&&tpsCol.values[i]>=80));
  let maxBoostDev=0;
  if(boostAct&&boostTgt){
-  for(let i=a;i<=b;i++){const x=boostAct.values[i],y=boostTgt.values[i];if(Number.isFinite(x)&&Number.isFinite(y))maxBoostDev=Math.max(maxBoostDev,Math.abs(x-y));}
+  for(let i=a;i<=b;i++){if(!wotAt(i))continue;const x=boostAct.values[i],y=boostTgt.values[i];if(Number.isFinite(x)&&Number.isFinite(y))maxBoostDev=Math.max(maxBoostDev,Math.abs(x-y));}
  }
-  let afrHighMax=-Infinity;
+ let afrHighMax=-Infinity;
  if(afrAct&&rpmCol){
-  for(let i=a;i<=b;i++){const r=rpmCol.values[i],v=afrAct.values[i];if(Number.isFinite(r)&&Number.isFinite(v)&&r>=4500&&v>afrHighMax)afrHighMax=v;}
+  for(let i=a;i<=b;i++){if(!wotAt(i))continue;const r=rpmCol.values[i],v=afrAct.values[i];if(Number.isFinite(r)&&Number.isFinite(v)&&r>=4500&&v>afrHighMax)afrHighMax=v;}
  }
  const events=[];
  if(minKnock<=-3)events.push({sev:"crit",tag:"Критично",title:`Корекция на аванса ${minKnock.toFixed(1)}°`,bullets:["Силен knock/аванс корекции под товар.","Провери качеството на горивото, свещите и температурата на входящия въздух (IAT)."]});
@@ -6777,7 +6779,7 @@ function drawMlogChart(){
  const z1=mlogState.zoom?Math.max(z0+1,Math.min(totalLen-1,mlogState.zoom[1])):totalLen-1;
 
   let minV=Infinity,maxV=-Infinity;
- if(mlogState.mode==="hpfp"){
+  if(mlogState.tab==="one"&&mlogState.mode==="hpfp"){
   minV=0;
   maxV=400;
  }else{
