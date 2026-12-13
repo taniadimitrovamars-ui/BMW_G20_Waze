@@ -433,7 +433,7 @@ async function editHistoryRecord(index){
 
  spotInput.focus();
 }
-function deleteHistoryRecord(index){
+async function deleteHistoryRecord(index){
  if(!Number.isInteger(index)||index<0||index>=state.history.length)return;
 
  const record=state.history[index];
