@@ -104,6 +104,54 @@ function makeElement(tag,className,text){
 }
 
 function addInfoRow(parent,label,value){
+
+async function copyParkingText(value,label){
+ let copied=false;
+
+ try{
+  if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
+   await navigator.clipboard.writeText(value);
+   copied=true;
+  }else{
+   const textarea=document.createElement("textarea");
+   textarea.value=value;
+   textarea.setAttribute("readonly","");
+   textarea.style.cssText="position:fixed;left:-9999px;top:0;opacity:0;";
+   document.body.append(textarea);
+   textarea.select();
+   copied=document.execCommand("copy");
+   textarea.remove();
+  }
+ }catch(error){
+  copied=false;
+ }
+
+ if(copied){
+  showMessage(label+" е копиран успешно.","success");
+ }else{
+  showMessage("Копирането не беше успешно. Опитай отново.","error");
+ }
+}
+
+function buildCopyActions(record){
+ const wrap=makeElement("div","mp-copy-actions");
+
+ if(record.placeAddress){
+  const address=makeElement("button","mp-btn mp-btn-secondary","Копирай адрес");
+  address.type="button";
+  address.addEventListener("click",()=>copyParkingText(record.placeAddress,"Адресът"));
+  wrap.append(address);
+ }
+
+ if(record.lat!==null&&record.lng!==null){
+  const gps=makeElement("button","mp-btn mp-btn-secondary","Копирай GPS");
+  gps.type="button";
+  gps.addEventListener("click",()=>copyParkingText(record.lat.toFixed(6)+", "+record.lng.toFixed(6),"GPS координатите"));
+  wrap.append(gps);
+ }
+
+ return wrap;
+}
  const row=makeElement("div","mp-info-row");
  row.append(makeElement("span","mp-info-label",label),makeElement("strong","mp-info-value",value));
  parent.append(row);
@@ -191,6 +239,9 @@ function renderActive(){
  if(record.spot)addInfoRow(card,"Паркомясто",record.spot);
  if(record.note)addInfoRow(card,"Бележка",record.note);
  if(record.lat!==null)addInfoRow(card,"GPS координати",record.lat.toFixed(6)+", "+record.lng.toFixed(6));
+ const copyActions=buildCopyActions(record);
+ if(copyActions.childElementCount)card.append(copyActions);
+
  const elapsed=makeElement("div","mp-timer-box");
  elapsed.append(makeElement("span","mp-info-label","Изминало време"),makeElement("strong","mp-timer-value",formatDuration(Date.now()-Date.parse(record.parkedAt))));
  card.append(elapsed);
@@ -245,7 +296,11 @@ function renderHistory(){
   if(record.placeName)card.append(makeElement("div","mp-history-line","Обект: "+record.placeName));
   if(record.placeAddress)card.append(makeElement("div","mp-history-line","Адрес: "+record.placeAddress));
   if(record.spot)card.append(makeElement("div","mp-history-line","Паркомясто: "+record.spot));
-  if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
+    if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
+
+  const copyActions=buildCopyActions(record);
+  if(copyActions.childElementCount)card.append(copyActions);
+
   if(record.lat!==null)card.append(buildNavigationLinks(record));
 
   const remove=makeElement("button","mp-btn mp-btn-danger","Изтрий от историята");
@@ -554,6 +609,9 @@ function addStyles(){
  #screen-parking .mp-timer-box.warning{border-color:#d97706;color:#d97706}
  #screen-parking .mp-timer-box.expired{border-color:var(--danger);color:var(--danger)}
   #screen-parking .mp-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:3px}
+ #screen-parking .mp-copy-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #screen-parking .mp-copy-actions .mp-btn{width:100%;min-width:0}
+
  #screen-parking .mp-nav-actions a{width:100%;height:54px;min-height:54px;padding:5px;border-radius:14px}
  #screen-parking .mp-nav-actions a svg{display:block;width:32px;height:32px}
  #screen-parking .mp-nav-actions .mp-muted{grid-column:1/-1}
