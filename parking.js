@@ -175,7 +175,7 @@ function renderHistory(){
   host.append(makeElement("div","mp-empty","Все още няма приключени паркирания."));
   return;
  }
- state.history.forEach(record=>{
+ state.history.forEach((record,index)=>{
   const card=makeElement("article","mp-history-card");
   const head=makeElement("div","mp-history-head");
   head.append(makeElement("strong","",formatDate(record.parkedAt)),makeElement("span","mp-history-date",record.retrievedAt?"Приключено: "+formatDate(record.retrievedAt):""));
@@ -185,10 +185,41 @@ function renderHistory(){
   if(record.spot)card.append(makeElement("div","mp-history-line","Паркомясто: "+record.spot));
   if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
   if(record.lat!==null)card.append(buildNavigationLinks(record));
+
+  const remove=makeElement("button","mp-btn mp-btn-danger","Изтрий от историята");
+  remove.type="button";
+  remove.addEventListener("click",()=>deleteHistoryRecord(index));
+  card.append(remove);
+
   host.append(card);
  });
 }
 
+async function deleteHistoryRecord(index){
+ if(!Number.isInteger(index)||index<0||index>=state.history.length)return;
+
+ const record=state.history[index];
+ const description=record.placeName||formatDate(record.parkedAt);
+
+ const confirmed=await showParkingConfirm(
+  "Сигурен ли си, че искаш да изтриеш този запис от историята?\n\n"+description
+ );
+
+ if(!confirmed)return;
+
+ const previousHistory=state.history.slice();
+
+ state.history.splice(index,1);
+
+ if(!saveData()){
+  state.history=previousHistory;
+  renderHistory();
+  return;
+ }
+
+ showMessage("Записът е изтрит от историята.","success");
+ renderHistory();
+}
 function render(){
  renderActive();
  renderHistory();
@@ -514,4 +545,3 @@ timerId=window.setInterval(updateTimer,1000);
 window.addEventListener("beforeunload",()=>{if(timerId)window.clearInterval(timerId);});
 window.MGParking={getData:()=>({active:state.active,history:state.history.slice()})};
 })();
-
