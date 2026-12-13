@@ -259,9 +259,16 @@ function renderHistory(){
  const list=$("aptHistoryList");
  const items=state.items
   .filter(a=>a.category===category)
-  .sort((a,b)=>sortKey(b).localeCompare(sortKey(a)));
+  .sort((a,b)=>{
+   const aPast=isPast(a);
+   const bPast=isPast(b);
+   if(aPast!==bPast)return aPast?1:-1;
+   return aPast
+    ?sortKey(b).localeCompare(sortKey(a))
+    :sortKey(a).localeCompare(sortKey(b));
+  });
  title.textContent="ИСТОРИЯ · "+category.toUpperCase();
- sub.textContent="Всички запазени часове · най-новият е най-отгоре · "+items.length;
+ sub.textContent="Предстоящите часове са първи · "+items.length;
  list.replaceChildren();
  if(!items.length){
   const empty=document.createElement("div");
