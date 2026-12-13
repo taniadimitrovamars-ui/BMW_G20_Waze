@@ -142,6 +142,8 @@ function renderActive(){
  const title=makeElement("div","mp-card-title","ТЕКУЩО ПАРКИРАНЕ");
  card.append(title);
  addInfoRow(card,"Паркиран на",formatDate(record.parkedAt));
+ if(record.placeName)addInfoRow(card,"Обект",record.placeName);
+ if(record.placeAddress)addInfoRow(card,"Адрес",record.placeAddress);
  if(record.spot)addInfoRow(card,"Паркомясто",record.spot);
  if(record.note)addInfoRow(card,"Бележка",record.note);
  if(record.lat!==null)addInfoRow(card,"GPS координати",record.lat.toFixed(6)+", "+record.lng.toFixed(6));
@@ -178,6 +180,8 @@ function renderHistory(){
   const head=makeElement("div","mp-history-head");
   head.append(makeElement("strong","",formatDate(record.parkedAt)),makeElement("span","mp-history-date",record.retrievedAt?"Приключено: "+formatDate(record.retrievedAt):""));
   card.append(head);
+  if(record.placeName)card.append(makeElement("div","mp-history-line","Обект: "+record.placeName));
+  if(record.placeAddress)card.append(makeElement("div","mp-history-line","Адрес: "+record.placeAddress));
   if(record.spot)card.append(makeElement("div","mp-history-line","Паркомясто: "+record.spot));
   if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
   if(record.lat!==null)card.append(buildNavigationLinks(record));
