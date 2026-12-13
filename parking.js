@@ -32,6 +32,8 @@ function cleanRecord(item){
   lng:hasLocation?lng:null,
   parkedAt,
   paidUntil,
+  placeName:String(item.placeName||"").slice(0,160),
+  placeAddress:String(item.placeAddress||"").slice(0,300),
   spot:String(item.spot||"").slice(0,120),
   note:String(item.note||"").slice(0,500),
   retrievedAt:typeof item.retrievedAt==="string"?item.retrievedAt:""
