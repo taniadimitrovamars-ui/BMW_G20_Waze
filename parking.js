@@ -217,6 +217,38 @@ function getPosition(){
  });
 }
 
+async function reverseGeocode(lat,lng){
+ try{
+  const url="https://photon.komoot.io/reverse?lat="+encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng);
+  const response=await fetch(url,{
+   method:"GET",
+   headers:{Accept:"application/json"}
+  });
+  if(!response.ok)throw new Error("Услугата за разпознаване не е достъпна.");
+
+  const data=await response.json();
+  const properties=data?.features?.[0]?.properties;
+  if(!properties)return null;
+
+  const name=String(properties.name||properties.street||"").trim();
+  const addressParts=[
+   properties.housenumber,
+   properties.street,
+   properties.postcode,
+   properties.city||properties.town||properties.village||properties.suburb
+  ].filter(Boolean);
+
+  const address=[...new Set(addressParts.map(String))].join(", ");
+
+  return {
+   name:name,
+   address:address
+  };
+ }catch(error){
+  console.warn("M-GARAGE PARKING: Неуспешно разпознаване на обекта:",error);
+  return null;
+ }
+}
 async function saveParking(){
  if(state.storageError||state.active||state.busy)return;
  hideMessage();
