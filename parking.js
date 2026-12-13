@@ -322,9 +322,65 @@ async function saveParking(){
  render();
 }
 
-function finishParking(){
+function showParkingConfirm(message){
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.setAttribute("role","presentation");
+  overlay.style.cssText="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.65);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);";
+
+  const dialog=document.createElement("div");
+  dialog.setAttribute("role","alertdialog");
+  dialog.setAttribute("aria-modal","true");
+  dialog.style.cssText="width:100%;max-width:420px;padding:22px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);";
+
+  const text=document.createElement("div");
+  text.textContent=message;
+  text.style.cssText="font-size:16px;font-weight:750;line-height:1.5;margin-bottom:22px;";
+
+  const actions=document.createElement("div");
+  actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;";
+
+  const cancel=document.createElement("button");
+  cancel.type="button";
+  cancel.textContent="Отказ";
+  cancel.style.cssText="min-height:42px;padding:0 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);font-size:13px;font-weight:850;";
+
+  const confirm=document.createElement("button");
+  confirm.type="button";
+  confirm.textContent="Потвърди";
+  confirm.style.cssText="min-height:42px;padding:0 16px;border:1px solid var(--accent);border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:900;";
+
+  let closed=false;
+  function close(result){
+   if(closed)return;
+   closed=true;
+   document.removeEventListener("keydown",onKeyDown);
+   overlay.remove();
+   resolve(result);
+  }
+
+  function onKeyDown(event){
+   if(event.key==="Escape")close(false);
+  }
+
+  cancel.addEventListener("click",()=>close(false));
+  confirm.addEventListener("click",()=>close(true));
+  overlay.addEventListener("click",event=>{
+   if(event.target===overlay)close(false);
+  });
+  document.addEventListener("keydown",onKeyDown);
+
+  actions.append(cancel,confirm);
+  dialog.append(text,actions);
+  overlay.append(dialog);
+  document.body.append(overlay);
+  cancel.focus();
+ });
+}
+
+async function finishParking(){
  if(!state.active)return;
- if(!window.confirm("Потвърди, че вече си взел автомобила."))return;
+ if(!await showParkingConfirm("Потвърди, че вече си взел автомобила."))return;
  const finished={...state.active,retrievedAt:new Date().toISOString()};
  state.history.unshift(finished);
  state.history=state.history.slice(0,MAX_HISTORY);
