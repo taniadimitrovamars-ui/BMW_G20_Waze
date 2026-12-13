@@ -307,12 +307,18 @@ function renderHistory(){
   if(record.placeName)card.append(makeElement("div","mp-history-line","Обект: "+record.placeName));
   if(record.placeAddress)card.append(makeElement("div","mp-history-line","Адрес: "+record.placeAddress));
   if(record.spot)card.append(makeElement("div","mp-history-line","Паркомясто: "+record.spot));
-    if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
+  if(record.note)card.append(makeElement("div","mp-history-line","Бележка: "+record.note));
 
   const copyActions=buildCopyActions(record);
   if(copyActions.childElementCount)card.append(copyActions);
 
   if(record.lat!==null)card.append(buildNavigationLinks(record));
+
+  const edit=makeElement("button","mp-btn mp-btn-secondary","Редактирай");
+  edit.type="button";
+  edit.disabled=state.storageError||state.busy;
+  edit.addEventListener("click",()=>editHistoryRecord(index));
+  card.append(edit);
 
   const remove=makeElement("button","mp-btn mp-btn-danger","Изтрий от историята");
   remove.type="button";
@@ -323,7 +329,111 @@ function renderHistory(){
  });
 }
 
-async function deleteHistoryRecord(index){
+async function editHistoryRecord(index){
+ if(!Number.isInteger(index)||index<0||index>=state.history.length)return;
+ if(state.storageError||state.busy)return;
+
+ const record=state.history[index];
+ const previousSpot=record.spot;
+ const previousNote=record.note;
+
+ const overlay=document.createElement("div");
+ overlay.setAttribute("role","presentation");
+ overlay.style.cssText="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.65);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);";
+
+ const dialog=document.createElement("div");
+ dialog.setAttribute("role","dialog");
+ dialog.setAttribute("aria-modal","true");
+ dialog.setAttribute("aria-labelledby","parkingEditTitle");
+ dialog.style.cssText="width:100%;max-width:420px;padding:20px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);";
+
+ const title=makeElement("div","mp-card-title","РЕДАКТИРАНЕ НА ЗАПИС");
+ title.id="parkingEditTitle";
+ title.style.marginBottom="18px";
+
+ const spotField=makeElement("div","mp-field");
+ const spotLabel=makeElement("label","","Паркомясто / ниво");
+ const spotInput=document.createElement("input");
+ spotInput.type="text";
+ spotInput.maxLength=120;
+ spotInput.value=previousSpot;
+ spotInput.placeholder="Напр. -2, сектор B, място 24";
+ spotLabel.append(spotInput);
+ spotField.append(spotLabel);
+
+ const noteField=makeElement("div","mp-field");
+ const noteLabel=makeElement("label","","Бележка");
+ const noteInput=document.createElement("textarea");
+ noteInput.maxLength=500;
+ noteInput.value=previousNote;
+ noteInput.placeholder="Допълнителна информация за мястото…";
+ noteLabel.append(noteInput);
+ noteField.append(noteLabel);
+
+ const actions=document.createElement("div");
+ actions.style.cssText="display:flex;gap:10px;margin-top:18px;";
+
+ const cancel=makeElement("button","mp-btn mp-btn-secondary","Отказ");
+ cancel.type="button";
+ cancel.style.flex="1";
+
+ const save=makeElement("button","mp-btn","Запази");
+ save.type="button";
+ save.style.flex="1";
+
+ let closed=false;
+
+ function close(){
+  if(closed)return;
+  closed=true;
+  document.removeEventListener("keydown",onKeyDown);
+  overlay.remove();
+ }
+
+ function onKeyDown(event){
+  if(event.key==="Escape")close();
+ }
+
+ cancel.addEventListener("click",close);
+
+ save.addEventListener("click",()=>{
+  const newSpot=spotInput.value.trim();
+  const newNote=noteInput.value.trim();
+
+  if(newSpot.length>120||newNote.length>500){
+   showMessage("Провери ограниченията за дължина на полетата.","error");
+   return;
+  }
+
+  record.spot=newSpot;
+  record.note=newNote;
+
+  if(!saveData()){
+   record.spot=previousSpot;
+   record.note=previousNote;
+   renderHistory();
+   close();
+   return;
+  }
+
+  close();
+  renderHistory();
+  showMessage("Записът е актуализиран успешно.","success");
+ });
+
+ overlay.addEventListener("click",event=>{
+  if(event.target===overlay)close();
+ });
+
+ actions.append(cancel,save);
+ dialog.append(title,spotField,noteField,actions);
+ overlay.append(dialog);
+ document.body.append(overlay);
+ document.addEventListener("keydown",onKeyDown);
+
+ spotInput.focus();
+}
+function deleteHistoryRecord(index){
  if(!Number.isInteger(index)||index<0||index>=state.history.length)return;
 
  const record=state.history[index];
