@@ -104,6 +104,10 @@ function makeElement(tag,className,text){
 }
 
 function addInfoRow(parent,label,value){
+ const row=makeElement("div","mp-info-row");
+ row.append(makeElement("span","mp-info-label",label),makeElement("strong","mp-info-value",value));
+ parent.append(row);
+}
 
 async function copyParkingText(value,label){
  let copied=false;
@@ -151,10 +155,6 @@ function buildCopyActions(record){
  }
 
  return wrap;
-}
- const row=makeElement("div","mp-info-row");
- row.append(makeElement("span","mp-info-label",label),makeElement("strong","mp-info-value",value));
- parent.append(row);
 }
 
 function buildNavigationLinks(record){
