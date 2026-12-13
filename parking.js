@@ -115,17 +115,61 @@ function buildNavigationLinks(record){
   wrap.append(makeElement("p","mp-muted","Няма запазени GPS координати за това паркиране."));
   return wrap;
  }
+
  const destination=encodeURIComponent(record.lat+","+record.lng);
+
  const links=[
-  ["Apple Maps","https://maps.apple.com/?daddr="+destination+"&dirflg=w"],
-  ["Google Maps","https://www.google.com/maps/dir/?api=1&destination="+destination+"&travelmode=walking"],
-  ["Waze","https://waze.com/ul?ll="+destination+"&navigate=yes"]
+  {
+   label:"Apple Maps",
+   url:"https://maps.apple.com/?daddr="+destination+"&dirflg=w",
+   icon:`<svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">
+    <path d="M7 12 20 7l13 5 8-3v27l-8 4-13-5-13 3z" fill="#e8f1f8"/>
+    <path d="M7 12 20 7v28L7 38z" fill="#48a6dc"/>
+    <path d="M20 7v28l13 5V12z" fill="#f7cf68"/>
+    <path d="m33 12 8-3v27l-8 4z" fill="#6fc58a"/>
+    <path d="m12 16 5-2m-5 8 5-2m-5 8 5-2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28 10c-5 0-8 4-8 9 0 6 8 15 8 15s8-9 8-15c0-5-3-9-8-9z" fill="#ed5148"/>
+    <circle cx="28" cy="19" r="3" fill="#fff"/>
+   </svg>`
+  },
+  {
+   label:"Google Maps",
+   url:"https://www.google.com/maps/dir/?api=1&destination="+destination+"&travelmode=walking",
+   icon:`<svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">
+    <path d="M24 4C14 4 8 11 8 20c0 11 16 25 16 25s16-14 16-25C40 11 34 4 24 4z" fill="#4285f4"/>
+    <path d="M24 4c-7 0-13 4-15 11l10 4c1-3 3-5 6-5 2 0 4 1 5 3l8-6C35 7 30 4 24 4z" fill="#34a853"/>
+    <path d="M9 15c-1 2-1 3-1 5 0 5 4 12 8 17l7-8c-3-3-5-6-5-9 0-1 0-2 1-3z" fill="#fbbc04"/>
+    <path d="M16 37c4 5 8 8 8 8s9-8 13-16l-10-4c-2 4-5 7-7 10z" fill="#ea4335"/>
+    <circle cx="24" cy="20" r="6" fill="#fff"/>
+    <circle cx="24" cy="20" r="3" fill="#4285f4"/>
+   </svg>`
+  },
+  {
+   label:"Waze",
+   url:"https://waze.com/ul?ll="+destination+"&navigate=yes",
+   icon:`<svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">
+    <path d="M24 5C13 5 5 12 5 22c0 3 1 6 3 8l-2 8c0 2 2 3 4 2l8-4c2 1 4 1 6 1 11 0 19-7 19-17S35 5 24 5z" fill="#35b8e8" stroke="#087eaf" stroke-width="2"/>
+    <path d="M15 22c0-3 3-5 9-5s9 2 9 5v5H15z" fill="#fff"/>
+    <circle cx="19" cy="23" r="2" fill="#263746"/>
+    <circle cx="29" cy="23" r="2" fill="#263746"/>
+    <path d="M20 29q4 4 8 0" fill="none" stroke="#263746" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="12" cy="32" r="2" fill="#fff"/>
+    <circle cx="36" cy="32" r="2" fill="#fff"/>
+   </svg>`
+  }
  ];
- links.forEach(([label,url])=>{
-  const a=makeElement("a","mp-btn mp-btn-secondary",label);
-  a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+
+ links.forEach(item=>{
+  const a=makeElement("a","mp-btn mp-btn-secondary");
+  a.href=item.url;
+  a.target="_blank";
+  a.rel="noopener noreferrer";
+  a.setAttribute("aria-label",item.label);
+  a.title=item.label;
+  a.innerHTML=item.icon;
   wrap.append(a);
  });
+
  return wrap;
 }
 
@@ -489,13 +533,15 @@ function addStyles(){
  #screen-parking .mp-timer-box{display:grid;gap:3px;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2)}
  #screen-parking .mp-timer-value{font-size:20px;font-weight:950;font-variant-numeric:tabular-nums}
  #screen-parking .mp-timer-box.expired{border-color:var(--danger);color:var(--danger)}
- #screen-parking .mp-nav-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:3px}
+  #screen-parking .mp-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:3px}
+ #screen-parking .mp-nav-actions a{width:100%;height:54px;min-height:54px;padding:5px;border-radius:14px}
+ #screen-parking .mp-nav-actions a svg{display:block;width:32px;height:32px}
  #screen-parking .mp-nav-actions .mp-muted{grid-column:1/-1}
  #screen-parking .mp-empty{padding:14px;border:1px dashed var(--border);border-radius:13px;color:var(--muted);font-size:11px;line-height:1.5;text-align:center}
  #screen-parking .mp-history-card{padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2);margin-top:8px;display:grid;gap:6px}
  #screen-parking .mp-history-head{display:grid;gap:3px;font-size:11px}
  #screen-parking .mp-history-date,#screen-parking .mp-history-line{font-size:10px;color:var(--muted);line-height:1.45}
- @media(max-width:360px){#screen-parking .mp-nav-actions{grid-template-columns:1fr}}
+ 
  `;
  document.head.append(style);
 }
