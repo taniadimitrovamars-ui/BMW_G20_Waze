@@ -20,6 +20,7 @@ const OPTIONAL_ASSETS = [
   "./cloud-sync.js",
   "./wallet.js",
   "./appointments.js",
+  "./parking.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
