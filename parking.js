@@ -109,8 +109,11 @@ function addInfoRow(parent,label,value){
  parent.append(row);
 }
 
-async function copyParkingText(value,label){
+async function copyParkingText(value,label,button){
  let copied=false;
+ const originalText=button?.textContent||"";
+
+ if(button)button.textContent="Копиране…";
 
  try{
   if(navigator.clipboard&&typeof navigator.clipboard.writeText==="function"){
@@ -131,9 +134,17 @@ async function copyParkingText(value,label){
  }
 
  if(copied){
-  showMessage(label+" е копиран успешно.","success");
+  if(button)button.textContent="Копирано ✓";
+  showMessage(label==="Адресът"?"Адресът е копиран успешно.":"GPS координатите са копирани успешно.","success");
  }else{
+  if(button)button.textContent="Грешка при копиране";
   showMessage("Копирането не беше успешно. Опитай отново.","error");
+ }
+
+ if(button){
+  window.setTimeout(()=>{
+   if(button.isConnected)button.textContent=originalText;
+  },1800);
  }
 }
 
@@ -143,14 +154,14 @@ function buildCopyActions(record){
  if(record.placeAddress){
   const address=makeElement("button","mp-btn mp-btn-secondary","Копирай адрес");
   address.type="button";
-  address.addEventListener("click",()=>copyParkingText(record.placeAddress,"Адресът"));
+  address.addEventListener("click",()=>copyParkingText(record.placeAddress,"Адресът",address));
   wrap.append(address);
  }
 
  if(record.lat!==null&&record.lng!==null){
   const gps=makeElement("button","mp-btn mp-btn-secondary","Копирай GPS");
   gps.type="button";
-  gps.addEventListener("click",()=>copyParkingText(record.lat.toFixed(6)+", "+record.lng.toFixed(6),"GPS координатите"));
+  gps.addEventListener("click",()=>copyParkingText(record.lat.toFixed(6)+", "+record.lng.toFixed(6),"GPS координатите",gps));
   wrap.append(gps);
  }
 
