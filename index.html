@@ -2591,6 +2591,14 @@ html[data-theme="light"] #screen-garage .stat{
     </span>
     <span class="app-launch-arrow">›</span>
    </button>
+   <button class="app-launch-card" id="openParkingApp" type="button">
+    <span class="app-launch-icon">P</span>
+    <span class="app-launch-copy">
+     <span class="app-launch-name">ПАРКИНГ</span>
+     <span class="app-launch-desc">Запазване на местоположението, платено паркиране и навигация до автомобила.</span>
+    </span>
+    <span class="app-launch-arrow">›</span>
+   </button>
   </section>
 
   <section class="screen" id="screen-logs">
@@ -3436,14 +3444,14 @@ function updateFab(){
 }
 
 function showScreen(screenName){
- const valid=["garage","service","apps","logs","mgu","wallet","appointments","more"];
+ const valid=["garage","service","apps","logs","mgu","wallet","appointments","parking","more"];
  if(!valid.includes(screenName))screenName="garage";
  currentScreen=screenName;
 
  document.querySelectorAll("main .screen").forEach(sec=>{
   sec.classList.toggle("active",sec.id==="screen-"+screenName);
  });
- const activeNavScreen=(screenName==="logs"||screenName==="mgu"||screenName==="wallet"||screenName==="appointments")?"apps":screenName;
+ const activeNavScreen=(screenName==="logs"||screenName==="mgu"||screenName==="wallet"||screenName==="appointments"||screenName==="parking")?"apps":screenName;
  document.querySelectorAll("#bottomNav .nav-btn").forEach(btn=>{
   btn.classList.toggle("active",btn.dataset.screen===activeNavScreen);
  });
