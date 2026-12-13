@@ -194,14 +194,32 @@ function renderActive(){
  const elapsed=makeElement("div","mp-timer-box");
  elapsed.append(makeElement("span","mp-info-label","Изминало време"),makeElement("strong","mp-timer-value",formatDuration(Date.now()-Date.parse(record.parkedAt))));
  card.append(elapsed);
- if(record.paidUntil){
+  if(record.paidUntil){
   const remaining=Date.parse(record.paidUntil)-Date.now();
-  const box=makeElement("div","mp-timer-box"+(remaining<=0?" expired":""));
-  box.append(makeElement("span","mp-info-label",remaining<=0?"Платеното паркиране е изтекло":"Оставащо платено време"),makeElement("strong","mp-timer-value",remaining<=0?"Изтекло преди "+formatDuration(-remaining):formatDuration(remaining)));
+  let timerClass=" paid";
+  let timerLabel="Оставащо платено време";
+  let timerValue=formatDuration(remaining);
+
+  if(remaining<=0){
+   timerClass=" expired";
+   timerLabel="Платеното паркиране е изтекло";
+   timerValue="Изтекло преди "+formatDuration(-remaining);
+  }else if(remaining<=30*60*1000){
+   timerClass=" warning";
+  }
+
+  const box=makeElement("div","mp-timer-box"+timerClass);
+  box.append(
+   makeElement("span","mp-info-label",timerLabel),
+   makeElement("strong","mp-timer-value",timerValue)
+  );
   card.append(box);
+
   addInfoRow(card,"Край на платеното паркиране",formatDate(record.paidUntil));
+
   const calendar=makeElement("button","mp-btn mp-btn-secondary","Добави напомняне в календара (.ics)");
-  calendar.type="button";calendar.addEventListener("click",()=>downloadCalendarEvent(record));
+  calendar.type="button";
+  calendar.addEventListener("click",()=>downloadCalendarEvent(record));
   card.append(calendar);
  }
  card.append(buildNavigationLinks(record));
@@ -532,6 +550,8 @@ function addStyles(){
  #screen-parking .mp-info-value{text-align:right;overflow-wrap:anywhere;font-size:11px}
  #screen-parking .mp-timer-box{display:grid;gap:3px;padding:11px;border:1px solid var(--border);border-radius:13px;background:var(--surface-2)}
  #screen-parking .mp-timer-value{font-size:20px;font-weight:950;font-variant-numeric:tabular-nums}
+  #screen-parking .mp-timer-box.paid{border-color:var(--good);color:var(--good)}
+ #screen-parking .mp-timer-box.warning{border-color:#d97706;color:#d97706}
  #screen-parking .mp-timer-box.expired{border-color:var(--danger);color:var(--danger)}
   #screen-parking .mp-nav-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:3px}
  #screen-parking .mp-nav-actions a{width:100%;height:54px;min-height:54px;padding:5px;border-radius:14px}
