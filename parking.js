@@ -478,7 +478,45 @@ function render(){
 }
 
 function updateTimer(){
- if($("screen-parking")?.classList.contains("active"))renderActive();
+ if(!$("screen-parking")?.classList.contains("active"))return;
+
+ const host=$("parkingActive");
+ if(!host||!state.active)return;
+
+ const boxes=host.querySelectorAll(".mp-timer-box");
+ const elapsed=boxes[0];
+
+ if(elapsed){
+  const value=elapsed.querySelector(".mp-timer-value");
+  if(value)value.textContent=formatDuration(Date.now()-Date.parse(state.active.parkedAt));
+ }
+
+ if(!state.active.paidUntil)return;
+
+ const paid=boxes[1];
+ if(!paid)return;
+
+ const remaining=Date.parse(state.active.paidUntil)-Date.now();
+ let timerClass="paid";
+ let timerLabel="Оставащо платено време";
+ let timerValue=formatDuration(remaining);
+
+ if(remaining<=0){
+  timerClass="expired";
+  timerLabel="Платеното паркиране е изтекло";
+  timerValue="Изтекло преди "+formatDuration(-remaining);
+ }else if(remaining<=30*60*1000){
+  timerClass="warning";
+ }
+
+ paid.classList.remove("paid","warning","expired");
+ paid.classList.add(timerClass);
+
+ const label=paid.querySelector(".mp-info-label");
+ const value=paid.querySelector(".mp-timer-value");
+
+ if(label)label.textContent=timerLabel;
+ if(value)value.textContent=timerValue;
 }
 
 function getPosition(){
