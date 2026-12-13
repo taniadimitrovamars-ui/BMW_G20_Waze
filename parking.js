@@ -274,15 +274,51 @@ async function saveParking(){
   const proceed=window.confirm("Не успях да получа GPS местоположението. Искаш ли да запазиш паркирането без координати?");
   if(!proceed){state.busy=false;if(button)button.textContent="Запази паркирането";render();return;}
  }
+
+ let place=null;
+ if(coords.lat!==null&&coords.lng!==null){
+  let geocodeTimeoutId;
+  try{
+   place=await Promise.race([
+    reverseGeocode(coords.lat,coords.lng),
+    new Promise(resolve=>{
+     geocodeTimeoutId=window.setTimeout(()=>resolve(null),8000);
+    })
+   ]);
+  }catch(error){
+   place=null;
+  }finally{
+   if(geocodeTimeoutId)window.clearTimeout(geocodeTimeoutId);
+  }
+ }
+
  const parkedAt=new Date();
  const paidUntil=durationRaw>0?new Date(parkedAt.getTime()+durationRaw*60000).toISOString():"";
- state.active={id:makeId(),lat:coords.lat,lng:coords.lng,parkedAt:parkedAt.toISOString(),paidUntil,spot,note,retrievedAt:""};
+ state.active={
+  id:makeId(),
+  lat:coords.lat,
+  lng:coords.lng,
+  parkedAt:parkedAt.toISOString(),
+  paidUntil,
+  placeName:place?.name||"",
+  placeAddress:place?.address||"",
+  spot,
+  note,
+  retrievedAt:""
+ };
  if(!saveData()){
   state.active=null;state.busy=false;if(button)button.textContent="Запази паркирането";render();return;
  }
  state.busy=false;
  if(button)button.textContent="Запази паркирането";
- showMessage(coords.lat===null?"Паркирането е запазено без GPS координати.":"Местоположението и часът на паркиране са запазени.","success");
+
+ if(coords.lat===null){
+  showMessage("Паркирането е запазено без GPS координати.","success");
+ }else if(place?.name||place?.address){
+  showMessage("Местоположението, обектът и адресът са запазени.","success");
+ }else{
+  showMessage("GPS координатите са запазени. Не беше открита информация за обекта или адреса.","success");
+ }
  render();
 }
 
