@@ -258,15 +258,15 @@ function renderHistory(){
  const sub=$("aptHistorySub");
  const list=$("aptHistoryList");
  const items=state.items
-  .filter(a=>a.category===category&&isPast(a))
+  .filter(a=>a.category===category)
   .sort((a,b)=>sortKey(b).localeCompare(sortKey(a)));
  title.textContent="ИСТОРИЯ · "+category.toUpperCase();
- sub.textContent="Миналите часове · най-скорошният е най-отгоре · "+items.length;
+ sub.textContent="Всички запазени часове · най-новият е най-отгоре · "+items.length;
  list.replaceChildren();
  if(!items.length){
   const empty=document.createElement("div");
   empty.className="empty";
-  empty.textContent="Няма минали часове в категория „"+category+"“.";
+  empty.textContent="Няма запазени часове в категория „"+category+"“.";
   list.append(empty);
   return;
  }
