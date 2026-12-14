@@ -2689,6 +2689,162 @@ html[data-theme="light"] #screen-garage .stat{
  }
 }
 
+/* ==========================================
+   M-GARAGE PRO · PREMIUM VEHICLE CARD
+========================================== */
+
+#screen-garage > .dashboard-vehicle-card{
+ display:grid;
+ gap:14px;
+ margin:0;
+ padding:18px;
+ border-radius:24px;
+ border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));
+ background:
+  radial-gradient(circle at 92% 8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 40%),
+  linear-gradient(145deg,var(--surface-2),var(--surface) 75%);
+ box-shadow:0 14px 34px rgba(0,0,0,.22);
+}
+
+.dashboard-vehicle-card .dvc-topline,
+.dashboard-vehicle-card .dvc-heading,
+.dashboard-vehicle-card .dvc-actions,
+.dashboard-vehicle-card .spec-chips,
+.dashboard-vehicle-card .dvc-stats{
+ position:relative;
+ z-index:1;
+}
+
+.dashboard-vehicle-card .dvc-topline{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+}
+
+.dashboard-vehicle-card .dvc-eyebrow{
+ font-size:9px;
+ font-weight:950;
+ letter-spacing:1.1px;
+ color:var(--muted);
+}
+
+.dashboard-vehicle-card .dvc-heading{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+}
+
+.dashboard-vehicle-card .dvc-identity{
+ min-width:0;
+}
+
+#screen-garage .dashboard-vehicle-card .hero-name{
+ font-size:27px;
+ font-weight:950;
+ line-height:1.08;
+ letter-spacing:-.8px;
+ overflow-wrap:anywhere;
+}
+
+#screen-garage .dashboard-vehicle-card .hero-vin{
+ margin-top:6px;
+ font-size:10px;
+ line-height:1.5;
+ color:var(--muted);
+ letter-spacing:.25px;
+}
+
+.dashboard-vehicle-card .dvc-actions{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:9px;
+}
+
+.dashboard-vehicle-card .reg-banner{
+ min-height:32px;
+ padding:6px 10px;
+ border-radius:10px;
+}
+
+.dashboard-vehicle-card .glance-pill-btn{
+ min-height:36px;
+ padding:7px 13px;
+ border-radius:12px;
+ font-size:11px;
+ font-weight:900;
+}
+
+#screen-garage .dashboard-vehicle-card .spec-chips{
+ display:flex;
+ flex-wrap:wrap;
+ gap:7px;
+ margin:0;
+}
+
+#screen-garage .dashboard-vehicle-card .spec-chip{
+ padding:6px 10px;
+ border-radius:10px;
+ font-size:10px;
+ font-weight:850;
+ background:color-mix(in srgb,var(--bg) 48%,var(--surface-3));
+ border-color:color-mix(in srgb,var(--accent) 18%,var(--border));
+}
+
+#screen-garage .dashboard-vehicle-card .hero-photo-frame{
+ margin:0;
+ border-radius:17px;
+ max-height:250px;
+}
+
+#screen-garage .dashboard-vehicle-card .dvc-stats{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ margin:0;
+}
+
+#screen-garage .dashboard-vehicle-card .stat{
+ min-width:0;
+ padding:11px 9px;
+ border-radius:14px;
+ background:color-mix(in srgb,var(--bg) 48%,var(--surface-2));
+ border:1px solid var(--border);
+}
+
+#screen-garage .dashboard-vehicle-card .stat-label{
+ font-size:8px;
+ letter-spacing:.6px;
+}
+
+#screen-garage .dashboard-vehicle-card .stat-value{
+ font-size:16px;
+ font-weight:950;
+ line-height:1.2;
+ overflow-wrap:anywhere;
+}
+
+@media(max-width:380px){
+ #screen-garage .dashboard-vehicle-card{
+  padding:14px;
+  gap:12px;
+ }
+
+ #screen-garage .dashboard-vehicle-card .hero-name{
+  font-size:23px;
+ }
+
+ #screen-garage .dashboard-vehicle-card .stat{
+  padding:9px 6px;
+ }
+
+ #screen-garage .dashboard-vehicle-card .stat-value{
+  font-size:14px;
+ }
+}
 </style>
 </head>
 
@@ -2739,28 +2895,52 @@ html[data-theme="light"] #screen-garage .stat{
 
  <main id="mainContent" class="hidden">
   <section class="screen active" id="screen-garage">
-   <div class="hero-card">
-    <div class="hero-top">
-     <div>
+      <div class="hero-card dashboard-vehicle-card">
+
+    <div class="dvc-topline">
+     <div class="dvc-eyebrow">МОЕТО ПРЕВОЗНО СРЕДСТВО</div>
+     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
+    </div>
+
+    <div class="dvc-heading">
+     <div class="dvc-identity">
       <div class="hero-name" id="vehicleName">BMW</div>
       <div class="hero-vin" id="vehicleVin"></div>
      </div>
-     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
     </div>
-    <div class="hero-actions-row">
+
+    <div class="dvc-actions">
      <div class="reg-banner hidden" id="heroRegBanner"></div>
-     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
+     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">
+      ⚡ Бърз поглед
+     </button>
     </div>
+
     <div class="spec-chips" id="overviewDetails"></div>
+
     <div class="hero-photo-frame hidden" id="heroPhotoFrame">
      <img id="heroPhotoImg" alt="Снимка на превозното средство">
     </div>
-        <div class="stats">
-     <div class="stat"><div class="stat-label">ПРОБЕГ</div><div class="stat-value" id="statMileage">0 km</div></div>
-     <div class="stat"><div class="stat-label">СЕРВИЗИ</div><div class="stat-value" id="statServices">0</div></div>
-     <div class="stat"><div class="stat-label">РАЗХОДИ</div><div class="stat-value" id="statExpenses">0 €</div></div>
+
+    <div class="stats dvc-stats">
+     <div class="stat">
+      <div class="stat-label">ПРОБЕГ</div>
+      <div class="stat-value" id="statMileage">0 km</div>
+     </div>
+
+     <div class="stat">
+      <div class="stat-label">СЕРВИЗИ</div>
+      <div class="stat-value" id="statServices">0</div>
+     </div>
+
+     <div class="stat">
+      <div class="stat-label">РАЗХОДИ</div>
+      <div class="stat-value" id="statExpenses">0 €</div>
+     </div>
+
      <span id="statReminders" class="hidden" aria-hidden="true">0</span>
     </div>
+
    </div>
 
      <div class="panel" id="dashboardPersonalPanel" style="margin-top:12px">
