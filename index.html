@@ -2417,7 +2417,15 @@ html[data-theme="light"] #screen-garage .stat{
     </div>
    </div>
 
-   <div class="health-widget is-good" id="healthWidget">
+     <div class="panel" id="dashboardPersonalPanel" style="margin-top:12px">
+    <div class="section-title">МОИТЕ АНГАЖИМЕНТИ</div>
+    <div id="dashboardPersonalContent" style="display:grid;gap:8px"></div>
+    <div class="btn-row" style="margin-top:12px">
+     <button class="btn small" id="dashboardAppointmentsBtn" type="button">📅 Часове и срещи</button>
+     <button class="btn secondary small" id="dashboardParkingBtn" type="button">🅿️ Паркинг</button>
+    </div>
+   </div>
+ <div class="health-widget is-good" id="healthWidget">
     <div class="hw-head">
      <div>
       <div class="hw-kicker">СЪСТОЯНИЕ И НАПОМНЯНИЯ</div>
@@ -3457,6 +3465,8 @@ function showScreen(screenName){
  });
 
  updateFab();
+
+ if(screenName==="garage")renderDashboardPersonalPanel();
  if(screenName==="logs"&&typeof window.mlogRedraw==="function"){
   requestAnimationFrame(()=>window.mlogRedraw());
  }
@@ -5051,6 +5061,131 @@ function renderHeroPhoto(car){
  }
 }
 
+function renderDashboardPersonalPanel(){
+ const panel=$("dashboardPersonalPanel");
+ const content=$("dashboardPersonalContent");
+ if(!panel||!content)return;
+
+ const appointmentsBtn=$("dashboardAppointmentsBtn");
+ if(appointmentsBtn&&!appointmentsBtn.dataset.bound){
+  appointmentsBtn.addEventListener("click",()=>showScreen("appointments"));
+  appointmentsBtn.dataset.bound="1";
+ }
+
+ const parkingBtn=$("dashboardParkingBtn");
+ if(parkingBtn&&!parkingBtn.dataset.bound){
+  parkingBtn.addEventListener("click",()=>showScreen("parking"));
+  parkingBtn.dataset.bound="1";
+ }
+
+ let upcoming=[];
+ if(typeof window.MGAppointments?.getUpcoming==="function"){
+  upcoming=window.MGAppointments.getUpcoming();
+ }
+
+ let activeParking=null;
+ try{
+  if(typeof window.MGParking?.getData==="function"){
+   activeParking=window.MGParking.getData()?.active||null;
+  }
+ }catch(error){
+  activeParking=null;
+ }
+
+ content.replaceChildren();
+ let rendered=0;
+
+ const addItem=(heading,detail)=>{
+  const item=document.createElement("div");
+  item.style.cssText="padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
+
+  const title=document.createElement("div");
+  title.style.fontWeight="700";
+  title.textContent=heading;
+  item.append(title);
+
+  if(detail){
+   const sub=document.createElement("div");
+   sub.className="muted";
+   sub.style.marginTop="4px";
+   sub.textContent=detail;
+   item.append(sub);
+  }
+
+  content.append(item);
+  rendered++;
+ };
+
+ if(Array.isArray(upcoming)){
+  upcoming.forEach(a=>{
+   if(!a)return;
+
+   const date=new Date(String(a.date||"")+"T00:00:00");
+   const dateLabel=Number.isNaN(date.getTime())
+    ?String(a.date||"")
+    :date.toLocaleDateString("bg-BG",{
+      weekday:"short",
+      day:"2-digit",
+      month:"short"
+     });
+
+   const details=[
+    dateLabel,
+    a.time||"",
+    a.category||""
+   ].filter(Boolean).join(" · ");
+
+   addItem(a.title||a.category||"Предстоящ час",details);
+  });
+ }
+
+ if(activeParking){
+  const placeDetails=[
+   activeParking.placeAddress||"",
+   activeParking.spot?"Място: "+activeParking.spot:""
+  ].filter(Boolean).join(" · ");
+
+  let paidText="Няма зададено платено време";
+
+  if(activeParking.paidUntil){
+   const end=Date.parse(activeParking.paidUntil);
+
+   if(Number.isFinite(end)){
+    const remaining=Math.ceil((end-Date.now())/60000);
+
+    if(remaining>0){
+     const hours=Math.floor(remaining/60);
+     const minutes=remaining%60;
+
+     paidText="Платено до "+
+      new Date(end).toLocaleTimeString("bg-BG",{
+       hour:"2-digit",
+       minute:"2-digit"
+      })+
+      " · остават "+
+      (hours?hours+" ч. ":"")+
+      minutes+" мин.";
+    }else{
+     paidText="Платеното време е изтекло";
+    }
+   }
+  }
+
+  addItem(
+   activeParking.placeName||"АКТИВНО ПАРКИРАНЕ",
+   [placeDetails,paidText].filter(Boolean).join(" · ")
+  );
+ }
+
+ if(!rendered){
+  const empty=document.createElement("div");
+  empty.className="muted";
+  empty.textContent="Няма предстоящи часове или активно паркиране.";
+  content.append(empty);
+ }
+}
+
+document.addEventListener("DOMContentLoaded",renderDashboardPersonalPanel,{once:true});
 function renderOverview(car){
  const isAtv=getVehicleIcon(car)==="🛞";
  const displayTitle=(car.nick||(isAtv?"ATV":"BMW")).trim();
@@ -5110,6 +5245,7 @@ function renderOverview(car){
  renderHealthWidget(car);
  renderDocsWidget(car);
  renderTimeline(car);
+ renderDashboardPersonalPanel();
 }
 
 function updatePhotoPreview(dataUrl){
