@@ -626,7 +626,7 @@ a{color:var(--accent)}
 
 .stats{
  position:relative;z-index:1;
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
  gap:7px;margin-top:9px;
 }
 .stat{
@@ -2170,9 +2170,9 @@ details.mgu-reference-menu{position:static;margin:0;padding:0;border:0;backgroun
 }
 
 #screen-garage .stat{
-  min-height:72px;
-  padding:12px;
-  border-radius:16px;
+  min-height:64px;
+  padding:10px 9px;
+  border-radius:15px;
   border:1px solid color-mix(in srgb,var(--accent) 19%,var(--border));
   background:
     linear-gradient(
@@ -2187,15 +2187,15 @@ details.mgu-reference-menu{position:static;margin:0;padding:0;border:0;backgroun
 }
 
 #screen-garage .stat-label{
-  font-size:9px;
-  letter-spacing:1px;
+  font-size:8.5px;
+  letter-spacing:.75px;
 }
 
 #screen-garage .stat-value{
-  font-size:19px;
+  font-size:16px;
   font-weight:950;
-  letter-spacing:-.35px;
-  margin-top:5px;
+  letter-spacing:-.3px;
+  margin-top:4px;
 }
 
 #screen-garage .stat:active{
@@ -2529,10 +2529,9 @@ html[data-theme="light"] #screen-garage .stat{
 
 <body>
 <div class="app">
-        <header class="topbar">
+                <header class="topbar">
   <div>
    <div class="brand">M-<span>GARAGE</span> PRO</div>
-   <div class="version">G20 · MGU · M-LOG LAB · 4.3</div>
   </div>
 
   <div class="top-actions">
@@ -2591,11 +2590,11 @@ html[data-theme="light"] #screen-garage .stat{
     <div class="hero-photo-frame hidden" id="heroPhotoFrame">
      <img id="heroPhotoImg" alt="Снимка на превозното средство">
     </div>
-    <div class="stats">
+        <div class="stats">
      <div class="stat"><div class="stat-label">ПРОБЕГ</div><div class="stat-value" id="statMileage">0 km</div></div>
      <div class="stat"><div class="stat-label">СЕРВИЗИ</div><div class="stat-value" id="statServices">0</div></div>
      <div class="stat"><div class="stat-label">РАЗХОДИ</div><div class="stat-value" id="statExpenses">0 €</div></div>
-     <div class="stat"><div class="stat-label">НАПОМНЯНИЯ</div><div class="stat-value" id="statReminders">0</div></div>
+     <span id="statReminders" class="hidden" aria-hidden="true">0</span>
     </div>
    </div>
 
