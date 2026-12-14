@@ -2392,51 +2392,124 @@ html[data-theme="light"] #screen-garage .stat{
  </div>
 
  <main id="mainContent" class="hidden">
-  <section class="screen active" id="screen-garage">
-   <div class="hero-card">
-    <div class="hero-top">
-     <div>
-      <div class="hero-name" id="vehicleName">BMW</div>
-      <div class="hero-vin" id="vehicleVin"></div>
-     </div>
-     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
+    <section class="screen active" id="screen-garage">
+
+   <div class="dashboard-heading">
+    <div>
+     <div class="dashboard-eyebrow">M-GARAGE PRO · DIGITAL WORKSHOP</div>
+     <div class="dashboard-title">МОЕТО ПРЕВОЗНО СРЕДСТВО</div>
+     <div class="dashboard-subtitle">Твоят автомобил. Твоята сервизна история.</div>
     </div>
-    <div class="hero-actions-row">
-     <div class="reg-banner hidden" id="heroRegBanner"></div>
-     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
-    </div>
-    <div class="spec-chips" id="overviewDetails"></div>
-    <div class="hero-photo-frame hidden" id="heroPhotoFrame">
-     <img id="heroPhotoImg" alt="Снимка на превозното средство">
-    </div>
-    <div class="stats">
-     <div class="stat"><div class="stat-label">ПРОБЕГ</div><div class="stat-value" id="statMileage">0 km</div></div>
-     <div class="stat"><div class="stat-label">СЕРВИЗИ</div><div class="stat-value" id="statServices">0</div></div>
-     <div class="stat"><div class="stat-label">РАЗХОДИ</div><div class="stat-value" id="statExpenses">0 €</div></div>
-     <div class="stat"><div class="stat-label">НАПОМНЯНИЯ</div><div class="stat-value" id="statReminders">0</div></div>
+    <div class="dashboard-live-status">
+     <span class="dashboard-live-dot"></span>
+     АКТИВЕН ПРОФИЛ
     </div>
    </div>
 
-   <div class="health-widget is-good" id="healthWidget">
-    <div class="hw-head">
-     <div>
-      <div class="hw-kicker">СЪСТОЯНИЕ И НАПОМНЯНИЯ</div>
-      <div class="hw-status" id="hwStatusText" style="color:var(--good)">● ВСИЧКО Е В НОРМА</div>
+   <div class="hero-card dashboard-vehicle-card">
+
+    <div class="dvc-media">
+     <div class="dvc-photo-placeholder" aria-hidden="true">M</div>
+     <div class="hero-photo-frame hidden" id="heroPhotoFrame">
+      <img id="heroPhotoImg" alt="Снимка на превозното средство">
      </div>
-     <div class="hw-pills" id="hwBadges"></div>
     </div>
 
-    <div class="hw-metrics">
-     <div class="hw-metric">
-      <div class="hw-metric-label">ОСТАВАЩ ПРОБЕГ</div>
-      <div class="hw-metric-val" id="hwKmLeft">—</div>
-      <div class="hw-metric-sub" id="hwKmSub">Няма зададен пробег</div>
+    <div class="dvc-content">
+
+     <div class="hero-top">
+      <div class="dvc-identity">
+       <div class="dvc-eyebrow">ОСНОВЕН АВТОМОБИЛ</div>
+       <div class="hero-name" id="vehicleName">BMW</div>
+       <div class="hero-vin" id="vehicleVin"></div>
+      </div>
+      <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
      </div>
-     <div class="hw-metric">
-      <div class="hw-metric-label">СЛЕДВАЩ СРОК</div>
-      <div class="hw-metric-val" id="hwDateLeft">—</div>
-      <div class="hw-metric-sub" id="hwDateSub">Няма зададена дата</div>
+
+     <div class="hero-actions-row">
+      <div class="reg-banner hidden" id="heroRegBanner"></div>
+      <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
      </div>
+
+     <div class="spec-chips" id="overviewDetails"></div>
+
+     <div class="stats">
+      <div class="stat">
+       <div class="stat-label">ПРОБЕГ</div>
+       <div class="stat-value" id="statMileage">0 km</div>
+      </div>
+      <div class="stat">
+       <div class="stat-label">СЕРВИЗИ</div>
+       <div class="stat-value" id="statServices">0</div>
+      </div>
+      <div class="stat">
+       <div class="stat-label">РАЗХОДИ</div>
+       <div class="stat-value" id="statExpenses">0 €</div>
+      </div>
+      <div class="stat">
+       <div class="stat-label">НАПОМНЯНИЯ</div>
+       <div class="stat-value" id="statReminders">0</div>
+      </div>
+     </div>
+
+    </div>
+   </div>
+
+   <div class="dashboard-info-grid">
+
+    <div class="health-widget is-good" id="healthWidget">
+     <div class="hw-head">
+      <div>
+       <div class="hw-kicker">СЪСТОЯНИЕ НА АВТОМОБИЛА</div>
+       <div class="hw-status" id="hwStatusText" style="color:var(--good)">● ВСИЧКО Е В НОРМА</div>
+      </div>
+      <div class="hw-pills" id="hwBadges"></div>
+     </div>
+
+     <div class="hw-metrics">
+      <div class="hw-metric">
+       <div class="hw-metric-label">ОСТАВАЩ ПРОБЕГ</div>
+       <div class="hw-metric-val" id="hwKmLeft">—</div>
+       <div class="hw-metric-sub" id="hwKmSub">Няма зададен пробег</div>
+      </div>
+      <div class="hw-metric">
+       <div class="hw-metric-label">СЛЕДВАЩ СРОК</div>
+       <div class="hw-metric-val" id="hwDateLeft">—</div>
+       <div class="hw-metric-sub" id="hwDateSub">Няма зададена дата</div>
+      </div>
+     </div>
+    </div>
+
+    <div class="dashboard-commitments panel">
+     <div class="dashboard-panel-heading">
+      <div>
+       <div class="dashboard-panel-kicker">ПЛАНИРАНЕ</div>
+       <div class="dashboard-panel-title">АНГАЖИМЕНТИ</div>
+      </div>
+      <span class="dashboard-panel-icon">📅</span>
+     </div>
+
+     <div id="hwSpotlightContainer"></div>
+
+     <details class="hw-more-menu">
+      <summary>Още действия</summary>
+      <div class="hw-more-actions" id="hwMoreActions">
+       <button class="btn small" id="hwAddReminderBtn" type="button">＋ Добави напомняне</button>
+       <button class="btn secondary small" id="hwOpenAllBtn" type="button">☰ Всички напомняния</button>
+       <div id="hwReminderActions"></div>
+      </div>
+     </details>
+    </div>
+
+   </div>
+
+   <div class="dashboard-service-progress">
+    <div class="dashboard-panel-heading">
+     <div>
+      <div class="dashboard-panel-kicker">ПОДДРЪЖКА</div>
+      <div class="dashboard-panel-title">ДО СЛЕДВАЩО ОБСЛУЖВАНЕ</div>
+     </div>
+     <span class="dashboard-panel-icon">🛠️</span>
     </div>
 
     <div class="hw-meter-wrap" id="hwMeterWrap">
@@ -2448,17 +2521,6 @@ html[data-theme="light"] #screen-garage .stat{
       <div class="hw-meter-fill" id="hwMeterFill"></div>
      </div>
     </div>
-
-    <div id="hwSpotlightContainer"></div>
-
-                        <details class="hw-more-menu">
-     <summary>Още действия</summary>
-     <div class="hw-more-actions" id="hwMoreActions">
-      <button class="btn small" id="hwAddReminderBtn" type="button">＋ Добави напомняне</button>
-      <button class="btn secondary small" id="hwOpenAllBtn" type="button">☰ Всички напомняния</button>
-      <div id="hwReminderActions"></div>
-     </div>
-    </details>
    </div>
 
    <div class="docs-widget" id="docsWidget">
@@ -2471,6 +2533,29 @@ html[data-theme="light"] #screen-garage .stat{
      <button class="btn small" id="dwAddDocBtn" type="button" title="Добави документ" aria-label="Добави документ">＋</button>
      <button class="btn secondary small" id="dwOpenAllBtn" type="button" title="Всички документи" aria-label="Всички документи">☰</button>
     </div>
+   </div>
+
+   <div class="dashboard-quick-actions">
+    <button class="dashboard-action-btn action-service" type="button" data-dashboard-action="service">
+     <span class="dashboard-action-icon">🛠️</span>
+     <span>СЕРВИЗ</span>
+    </button>
+    <button class="dashboard-action-btn action-documents" type="button" data-dashboard-action="documents">
+     <span class="dashboard-action-icon">📄</span>
+     <span>ДОКУМЕНТИ</span>
+    </button>
+    <button class="dashboard-action-btn action-parking" type="button" data-dashboard-action="parking">
+     <span class="dashboard-action-icon">P</span>
+     <span>ПАРКИНГ</span>
+    </button>
+    <button class="dashboard-action-btn action-expenses" type="button" data-dashboard-action="expenses">
+     <span class="dashboard-action-icon">€</span>
+     <span>РАЗХОДИ</span>
+    </button>
+    <button class="dashboard-action-btn action-calendar" type="button" data-dashboard-action="calendar">
+     <span class="dashboard-action-icon">📅</span>
+     <span>КАЛЕНДАР</span>
+    </button>
    </div>
 
    <details class="drop-panel" open>
@@ -2510,6 +2595,7 @@ html[data-theme="light"] #screen-garage .stat{
     </summary>
     <div id="financeSummary"></div>
    </details>
+
   </section>
 
   <section class="screen" id="screen-service">
