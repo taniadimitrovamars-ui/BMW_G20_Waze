@@ -626,7 +626,7 @@ a{color:var(--accent)}
 
 .stats{
  position:relative;z-index:1;
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
  gap:7px;margin-top:9px;
 }
 .stat{
@@ -2170,9 +2170,9 @@ details.mgu-reference-menu{position:static;margin:0;padding:0;border:0;backgroun
 }
 
 #screen-garage .stat{
-  min-height:64px;
-  padding:10px 9px;
-  border-radius:15px;
+  min-height:72px;
+  padding:12px;
+  border-radius:16px;
   border:1px solid color-mix(in srgb,var(--accent) 19%,var(--border));
   background:
     linear-gradient(
@@ -2187,15 +2187,15 @@ details.mgu-reference-menu{position:static;margin:0;padding:0;border:0;backgroun
 }
 
 #screen-garage .stat-label{
-  font-size:8.5px;
-  letter-spacing:.75px;
+  font-size:9px;
+  letter-spacing:1px;
 }
 
 #screen-garage .stat-value{
-  font-size:16px;
+  font-size:19px;
   font-weight:950;
-  letter-spacing:-.3px;
-  margin-top:4px;
+  letter-spacing:-.35px;
+  margin-top:5px;
 }
 
 #screen-garage .stat:active{
@@ -2342,517 +2342,15 @@ html[data-theme="light"] #screen-garage .stat{
   color:var(--accent);
   font-size:23px;
 }
-
-/* ==========================================
-   M-GARAGE PRO · DASHBOARD BENTO REDESIGN
-========================================== */
-
-#screen-garage.active{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:12px;
- align-items:stretch;
-}
-
-#screen-garage > .hero-card,
-#screen-garage > .dash-quick-actions,
-#screen-garage > #docsWidget,
-#screen-garage > details.drop-panel{
- grid-column:1 / -1;
-}
-
-#screen-garage > .hero-card{
- margin:0;
- padding:17px;
- border-radius:23px;
- border:1px solid color-mix(in srgb,var(--accent) 42%,var(--border));
- background:
-  radial-gradient(circle at 90% 8%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 38%),
-  linear-gradient(145deg,var(--surface-2),var(--surface) 72%);
- box-shadow:0 12px 30px rgba(0,0,0,.18);
-}
-
-#screen-garage .hero-name{
- font-size:24px;
- letter-spacing:-.7px;
-}
-
-#screen-garage .hero-vin{
- font-size:10px;
-}
-
-#screen-garage .hero-actions-row{
- margin-top:12px;
-}
-
-#screen-garage .spec-chips{
- margin-top:12px;
-}
-
-#screen-garage .stats{
- gap:7px;
- margin-top:13px;
-}
-
-#screen-garage .stat{
- padding:10px 8px;
- border-radius:13px;
- background:color-mix(in srgb,var(--bg) 45%,var(--surface-2));
-}
-
-#screen-garage .stat-label{
- font-size:8px;
- letter-spacing:.55px;
-}
-
-#screen-garage .stat-value{
- font-size:15px;
-}
-
-#screen-garage > #dashboardPersonalPanel,
-#screen-garage > #healthWidget{
- grid-column:auto;
- min-width:0;
- width:100%;
- min-height:100%;
- margin:0 !important;
- padding:13px !important;
- box-sizing:border-box;
- border-radius:19px;
- box-shadow:0 8px 22px rgba(0,0,0,.12);
-}
-
-#screen-garage > #dashboardPersonalPanel{
- border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border)) !important;
- background:linear-gradient(155deg,var(--surface-2),var(--surface)) !important;
-}
-
-#dashboardPersonalPanel .section-title{
- font-size:10px !important;
- font-weight:950 !important;
- letter-spacing:.8px !important;
- line-height:1.4;
- margin-bottom:11px !important;
- color:var(--muted);
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent{
- display:grid;
- gap:8px !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent > div{
- min-width:0;
- padding:9px !important;
- gap:8px !important;
- border-radius:13px !important;
- background:color-mix(in srgb,var(--bg) 42%,var(--surface-2)) !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent > div > div:first-child{
- width:30px !important;
- height:30px !important;
- flex:0 0 30px !important;
- border-radius:10px !important;
- font-size:16px !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent > div > div:nth-child(2){
- min-width:0;
- font-size:11px !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent > div > div:nth-child(2) > div:first-child{
- font-size:9px !important;
- letter-spacing:.45px !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent > div > div:nth-child(2) > div:nth-child(2){
- font-size:11px !important;
- line-height:1.3 !important;
-}
-
-#dashboardPersonalPanel #dashboardPersonalContent .muted{
- font-size:9px !important;
- line-height:1.35 !important;
-}
-
-#dashboardPersonalPanel > .btn-row{
- display:none;
-}
-
-#screen-garage > #healthWidget{
- border:1px solid color-mix(in srgb,var(--good) 38%,var(--border));
- background:linear-gradient(155deg,var(--surface-2),var(--surface)) !important;
-}
-
-#healthWidget .hw-head{
- display:flex;
- flex-direction:column;
- align-items:flex-start;
- gap:7px;
-}
-
-#healthWidget .hw-kicker{
- font-size:9px;
- font-weight:950;
- letter-spacing:.65px;
- line-height:1.35;
-}
-
-#healthWidget .hw-status{
- font-size:10px;
- line-height:1.4;
- overflow-wrap:anywhere;
-}
-
-#healthWidget .hw-pills{
- justify-content:flex-start;
-}
-
-#healthWidget .hw-chip{
- font-size:8px;
- padding:3px 6px;
-}
-
-#healthWidget .hw-metrics{
- display:grid;
- grid-template-columns:1fr;
- gap:6px;
- margin-top:11px;
-}
-
-#healthWidget .hw-metric{
- display:grid;
- grid-template-columns:minmax(0,1fr) auto;
- align-items:center;
- gap:3px 6px;
- padding:8px;
- border-radius:11px;
- min-width:0;
-}
-
-#healthWidget .hw-metric-label{
- font-size:8px;
- line-height:1.3;
- letter-spacing:.35px;
-}
-
-#healthWidget .hw-metric-val{
- grid-column:2;
- grid-row:1;
- font-size:13px;
- text-align:right;
-}
-
-#healthWidget .hw-metric-sub{
- grid-column:1 / -1;
- font-size:9px;
- white-space:normal;
- line-height:1.3;
-}
-
-#healthWidget .hw-meter-wrap{
- margin-top:10px;
-}
-
-#healthWidget .hw-meter-row{
- font-size:8.5px;
-}
-
-#healthWidget .hw-spotlight{
- padding:8px;
- border-radius:11px;
-}
-
-#healthWidget .hw-spot-title{
- font-size:10px;
-}
-
-#healthWidget .hw-spot-meta{
- font-size:9px;
-}
-
-#healthWidget .hw-more-menu{
- margin-top:9px;
-}
-
-#healthWidget .hw-more-menu summary{
- padding:8px;
- font-size:10px;
-}
-
-.dash-quick-actions{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:9px;
- padding:14px;
- border:1px solid var(--border);
- border-radius:20px;
- background:linear-gradient(145deg,var(--surface-2),var(--surface));
- box-shadow:0 8px 22px rgba(0,0,0,.10);
-}
-
-.dash-quick-title{
- grid-column:1 / -1;
- font-size:10px;
- font-weight:950;
- letter-spacing:1px;
- margin-bottom:3px;
- color:var(--muted);
-}
-
-.dash-quick-btn{
- min-width:0;
- min-height:82px;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- gap:9px;
- padding:10px 5px;
- border:1px solid var(--border);
- border-radius:16px;
- background:linear-gradient(155deg,var(--surface),var(--surface-2));
- color:var(--text);
- font-size:10px;
- font-weight:900;
- text-align:center;
- box-shadow:0 3px 9px rgba(0,0,0,.08);
- transition:transform .15s ease,border-color .15s ease;
-}
-
-.dash-quick-btn:active{
- transform:scale(.96);
- border-color:var(--accent);
-}
-
-.dash-quick-icon{
- width:34px;
- height:34px;
- display:grid;
- place-items:center;
- border-radius:12px;
- background:var(--accent-soft);
- font-size:20px;
- line-height:1;
-}
-
-#screen-garage > #docsWidget{
- margin:0;
- padding:13px;
- border-radius:19px;
- border-color:color-mix(in srgb,var(--accent) 25%,var(--border));
-}
-
-#screen-garage > #docsWidget .dw-title{
- font-size:10px;
- letter-spacing:.7px;
-}
-
-#screen-garage > #docsWidget .dw-item{
- padding:8px 10px;
- border-radius:12px;
-}
-
-#screen-garage > #docsWidget .dw-name{
- font-size:11px;
-}
-
-#screen-garage > details.drop-panel{
- margin:0;
- padding:13px 15px;
- border-radius:17px;
-}
-
-#screen-garage > details.drop-panel summary{
- font-size:12px;
-}
-
-#screen-garage > details.drop-panel .drop-sub{
- font-size:9px;
-}
-
-@media(max-width:380px){
- #screen-garage.active{
-  grid-template-columns:1fr;
- }
-
- #screen-garage > #dashboardPersonalPanel,
- #screen-garage > #healthWidget{
-  grid-column:1 / -1;
-  min-height:0;
- }
-
- .dash-quick-actions{
-  grid-template-columns:repeat(2,minmax(0,1fr));
- }
-}
-
-/* ==========================================
-   M-GARAGE PRO · PREMIUM VEHICLE CARD
-========================================== */
-
-#screen-garage > .dashboard-vehicle-card{
- display:grid;
- gap:14px;
- margin:0;
- padding:18px;
- border-radius:24px;
- border:1px solid color-mix(in srgb,var(--accent) 45%,var(--border));
- background:
-  radial-gradient(circle at 92% 8%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 40%),
-  linear-gradient(145deg,var(--surface-2),var(--surface) 75%);
- box-shadow:0 14px 34px rgba(0,0,0,.22);
-}
-
-.dashboard-vehicle-card .dvc-topline,
-.dashboard-vehicle-card .dvc-heading,
-.dashboard-vehicle-card .dvc-actions,
-.dashboard-vehicle-card .spec-chips,
-.dashboard-vehicle-card .dvc-stats{
- position:relative;
- z-index:1;
-}
-
-.dashboard-vehicle-card .dvc-topline{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:10px;
-}
-
-.dashboard-vehicle-card .dvc-eyebrow{
- font-size:9px;
- font-weight:950;
- letter-spacing:1.1px;
- color:var(--muted);
-}
-
-.dashboard-vehicle-card .dvc-heading{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:10px;
-}
-
-.dashboard-vehicle-card .dvc-identity{
- min-width:0;
-}
-
-#screen-garage .dashboard-vehicle-card .hero-name{
- font-size:27px;
- font-weight:950;
- line-height:1.08;
- letter-spacing:-.8px;
- overflow-wrap:anywhere;
-}
-
-#screen-garage .dashboard-vehicle-card .hero-vin{
- margin-top:6px;
- font-size:10px;
- line-height:1.5;
- color:var(--muted);
- letter-spacing:.25px;
-}
-
-.dashboard-vehicle-card .dvc-actions{
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:9px;
-}
-
-.dashboard-vehicle-card .reg-banner{
- min-height:32px;
- padding:6px 10px;
- border-radius:10px;
-}
-
-.dashboard-vehicle-card .glance-pill-btn{
- min-height:36px;
- padding:7px 13px;
- border-radius:12px;
- font-size:11px;
- font-weight:900;
-}
-
-#screen-garage .dashboard-vehicle-card .spec-chips{
- display:flex;
- flex-wrap:wrap;
- gap:7px;
- margin:0;
-}
-
-#screen-garage .dashboard-vehicle-card .spec-chip{
- padding:6px 10px;
- border-radius:10px;
- font-size:10px;
- font-weight:850;
- background:color-mix(in srgb,var(--bg) 48%,var(--surface-3));
- border-color:color-mix(in srgb,var(--accent) 18%,var(--border));
-}
-
-#screen-garage .dashboard-vehicle-card .hero-photo-frame{
- margin:0;
- border-radius:17px;
- max-height:250px;
-}
-
-#screen-garage .dashboard-vehicle-card .dvc-stats{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:8px;
- margin:0;
-}
-
-#screen-garage .dashboard-vehicle-card .stat{
- min-width:0;
- padding:11px 9px;
- border-radius:14px;
- background:color-mix(in srgb,var(--bg) 48%,var(--surface-2));
- border:1px solid var(--border);
-}
-
-#screen-garage .dashboard-vehicle-card .stat-label{
- font-size:8px;
- letter-spacing:.6px;
-}
-
-#screen-garage .dashboard-vehicle-card .stat-value{
- font-size:16px;
- font-weight:950;
- line-height:1.2;
- overflow-wrap:anywhere;
-}
-
-@media(max-width:380px){
- #screen-garage .dashboard-vehicle-card{
-  padding:14px;
-  gap:12px;
- }
-
- #screen-garage .dashboard-vehicle-card .hero-name{
-  font-size:23px;
- }
-
- #screen-garage .dashboard-vehicle-card .stat{
-  padding:9px 6px;
- }
-
- #screen-garage .dashboard-vehicle-card .stat-value{
-  font-size:14px;
- }
-}
 </style>
 </head>
 
 <body>
 <div class="app">
-                <header class="topbar">
+        <header class="topbar">
   <div>
    <div class="brand">M-<span>GARAGE</span> PRO</div>
+   <div class="version">G20 · MGU · M-LOG LAB · 4.3</div>
   </div>
 
   <div class="top-actions">
@@ -2895,63 +2393,31 @@ html[data-theme="light"] #screen-garage .stat{
 
  <main id="mainContent" class="hidden">
   <section class="screen active" id="screen-garage">
-      <div class="hero-card dashboard-vehicle-card">
-
-    <div class="dvc-topline">
-     <div class="dvc-eyebrow">МОЕТО ПРЕВОЗНО СРЕДСТВО</div>
-     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
-    </div>
-
-    <div class="dvc-heading">
-     <div class="dvc-identity">
+   <div class="hero-card">
+    <div class="hero-top">
+     <div>
       <div class="hero-name" id="vehicleName">BMW</div>
       <div class="hero-vin" id="vehicleVin"></div>
      </div>
+     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
     </div>
-
-    <div class="dvc-actions">
+    <div class="hero-actions-row">
      <div class="reg-banner hidden" id="heroRegBanner"></div>
-     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">
-      ⚡ Бърз поглед
-     </button>
+     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
     </div>
-
     <div class="spec-chips" id="overviewDetails"></div>
-
     <div class="hero-photo-frame hidden" id="heroPhotoFrame">
      <img id="heroPhotoImg" alt="Снимка на превозното средство">
     </div>
-
-    <div class="stats dvc-stats">
-     <div class="stat">
-      <div class="stat-label">ПРОБЕГ</div>
-      <div class="stat-value" id="statMileage">0 km</div>
-     </div>
-
-     <div class="stat">
-      <div class="stat-label">СЕРВИЗИ</div>
-      <div class="stat-value" id="statServices">0</div>
-     </div>
-
-     <div class="stat">
-      <div class="stat-label">РАЗХОДИ</div>
-      <div class="stat-value" id="statExpenses">0 €</div>
-     </div>
-
-     <span id="statReminders" class="hidden" aria-hidden="true">0</span>
-    </div>
-
-   </div>
-
-     <div class="panel" id="dashboardPersonalPanel" style="margin-top:12px">
-    <div class="section-title">МОИТЕ АНГАЖИМЕНТИ</div>
-    <div id="dashboardPersonalContent" style="display:grid;gap:8px"></div>
-    <div class="btn-row" style="margin-top:12px">
-     <button class="btn small" id="dashboardAppointmentsBtn" type="button">📅 Часове и срещи</button>
-     <button class="btn secondary small" id="dashboardParkingBtn" type="button">🅿️ Паркинг</button>
+    <div class="stats">
+     <div class="stat"><div class="stat-label">ПРОБЕГ</div><div class="stat-value" id="statMileage">0 km</div></div>
+     <div class="stat"><div class="stat-label">СЕРВИЗИ</div><div class="stat-value" id="statServices">0</div></div>
+     <div class="stat"><div class="stat-label">РАЗХОДИ</div><div class="stat-value" id="statExpenses">0 €</div></div>
+     <div class="stat"><div class="stat-label">НАПОМНЯНИЯ</div><div class="stat-value" id="statReminders">0</div></div>
     </div>
    </div>
- <div class="health-widget is-good" id="healthWidget">
+
+   <div class="health-widget is-good" id="healthWidget">
     <div class="hw-head">
      <div>
       <div class="hw-kicker">СЪСТОЯНИЕ И НАПОМНЯНИЯ</div>
@@ -2995,42 +2461,7 @@ html[data-theme="light"] #screen-garage .stat{
     </details>
    </div>
 
-
-   <div class="dash-quick-actions" id="dashboardQuickActions">
-    <div class="dash-quick-title">БЪРЗ ДОСТЪП</div>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="service">
-     <span class="dash-quick-icon">🔧</span>
-     <span>Сервиз</span>
-    </button>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="documents">
-     <span class="dash-quick-icon">📄</span>
-     <span>Документи</span>
-    </button>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="parking">
-     <span class="dash-quick-icon">🅿️</span>
-     <span>Паркинг</span>
-    </button>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="expenses">
-     <span class="dash-quick-icon">💶</span>
-     <span>Разходи</span>
-    </button>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="appointments">
-     <span class="dash-quick-icon">📅</span>
-     <span>Календар</span>
-    </button>
-
-    <button class="dash-quick-btn" type="button" data-dashboard-action="reminders">
-     <span class="dash-quick-icon">🔔</span>
-     <span>Напомняния</span>
-    </button>
-   </div>
-  
- <div class="docs-widget" id="docsWidget">
+   <div class="docs-widget" id="docsWidget">
     <div class="dw-head">
      <div class="dw-title">ДОКУМЕНТИ И КРИТИЧНИ СРОКОВЕ</div>
      <span class="status-pill" id="dwCountBadge">0</span>
@@ -3042,12 +2473,10 @@ html[data-theme="light"] #screen-garage .stat{
     </div>
    </div>
 
-   
-   <details class="drop-panel">
+   <details class="drop-panel" open>
     <summary>
      <div class="panel-lead">
       <span class="panel-icon">🕒</span>
-
       <div>
        <div>ХРОНОЛОГИЯ (TIMELINE)</div>
        <div class="drop-sub">Последни 3 операции · пълна хронология през лупичката</div>
@@ -4028,8 +3457,6 @@ function showScreen(screenName){
  });
 
  updateFab();
-
- if(screenName==="garage")renderDashboardPersonalPanel();
  if(screenName==="logs"&&typeof window.mlogRedraw==="function"){
   requestAnimationFrame(()=>window.mlogRedraw());
  }
@@ -5624,216 +5051,6 @@ function renderHeroPhoto(car){
  }
 }
 
-function renderDashboardPersonalPanel(){
- const panel=$("dashboardPersonalPanel");
- const content=$("dashboardPersonalContent");
- if(!panel||!content)return;
-
- panel.style.cssText="margin-top:12px;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface)";
- const sectionTitle=panel.querySelector(".section-title");
- if(sectionTitle){
-  sectionTitle.style.cssText="font-size:13px;font-weight:800;letter-spacing:1px;margin-bottom:14px";
- }
-
- const appointmentsBtn=$("dashboardAppointmentsBtn");
- if(appointmentsBtn&&!appointmentsBtn.dataset.bound){
-  appointmentsBtn.addEventListener("click",()=>showScreen("appointments"));
-  appointmentsBtn.dataset.bound="1";
- }
-
- const parkingBtn=$("dashboardParkingBtn");
- if(parkingBtn&&!parkingBtn.dataset.bound){
-  parkingBtn.addEventListener("click",()=>showScreen("parking"));
-  parkingBtn.dataset.bound="1";
- }
-
- const quickActions=$("dashboardQuickActions");
- if(quickActions&&!quickActions.dataset.bound){
-  quickActions.addEventListener("click",event=>{
-   const button=event.target.closest("[data-dashboard-action]");
-   if(!button)return;
-
-   const action=button.dataset.dashboardAction;
-
-   if(action==="appointments"){
-    showScreen("appointments");
-    return;
-   }
-
-   if(action==="parking"){
-    showScreen("parking");
-    return;
-   }
-
-   const segments={
-    service:"service",
-    documents:"documents",
-    expenses:"expenses",
-    reminders:"reminders"
-   };
-
-   if(segments[action]){
-    showScreen("service");
-    showSeg(segments[action]);
-   }
-  });
-
-  quickActions.dataset.bound="1";
- }
-
-
- [appointmentsBtn,parkingBtn].forEach(btn=>{
-  if(btn){
-   btn.style.cssText="flex:1;min-height:44px;border-radius:12px;font-weight:700";
-  }
- });
-
- let upcoming=[];
- if(typeof window.MGAppointments?.getUpcoming==="function"){
-  upcoming=window.MGAppointments.getUpcoming();
- }
-
- let activeParking=null;
- try{
-  if(typeof window.MGParking?.getData==="function"){
-   activeParking=window.MGParking.getData()?.active||null;
-  }
- }catch(error){
-  activeParking=null;
- }
-
- content.replaceChildren();
- content.style.cssText="display:grid;gap:10px";
-
- let rendered=0;
-
- const createCard=(accent,icon,label,heading,detail)=>{
-  const card=document.createElement("div");
-  card.style.cssText="display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2);border-left:3px solid "+accent;
-
-  const iconBox=document.createElement("div");
-  iconBox.textContent=icon;
-  iconBox.style.cssText="width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;background:"+accent+"18;font-size:21px";
-
-  const body=document.createElement("div");
-  body.style.cssText="min-width:0;flex:1";
-
-  const top=document.createElement("div");
-  top.style.cssText="font-size:10px;font-weight:800;letter-spacing:.8px;color:"+accent+";margin-bottom:4px";
-  top.textContent=label;
-
-  const title=document.createElement("div");
-  title.style.cssText="font-size:14px;font-weight:800;line-height:1.35;overflow-wrap:anywhere";
-  title.textContent=heading;
-
-  body.append(top,title);
-
-  if(detail){
-   const sub=document.createElement("div");
-   sub.className="muted";
-   sub.style.cssText="font-size:12px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere";
-   sub.textContent=detail;
-   body.append(sub);
-  }
-
-  card.append(iconBox,body);
-  content.append(card);
-  rendered++;
- };
-
- if(Array.isArray(upcoming)){
-  upcoming.forEach((a,index)=>{
-   if(!a)return;
-
-   const date=new Date(String(a.date||"")+"T00:00:00");
-   const dateLabel=Number.isNaN(date.getTime())
-    ?String(a.date||"")
-    :date.toLocaleDateString("bg-BG",{
-      weekday:"short",
-      day:"2-digit",
-      month:"short"
-     });
-
-   const details=[
-    dateLabel,
-    a.time||"",
-    a.category||""
-   ].filter(Boolean).join(" · ");
-
-   createCard(
-    "#4298F5",
-    "📅",
-    index===0?"СЛЕДВАЩ ЧАС":"ПРЕДСТОЯЩ АНГАЖИМЕНТ",
-    a.title||a.category||"Предстоящ час",
-    details
-   );
-  });
- }
-
- if(activeParking){
-  const placeDetails=[
-   activeParking.placeAddress||"",
-   activeParking.spot?"Място: "+activeParking.spot:""
-  ].filter(Boolean).join(" · ");
-
-  let paidText="Няма зададено платено време";
-
-  if(activeParking.paidUntil){
-   const end=Date.parse(activeParking.paidUntil);
-
-   if(Number.isFinite(end)){
-    const remaining=Math.ceil((end-Date.now())/60000);
-
-    if(remaining>0){
-     const hours=Math.floor(remaining/60);
-     const minutes=remaining%60;
-
-     paidText="Платено до "+
-      new Date(end).toLocaleTimeString("bg-BG",{
-       hour:"2-digit",
-       minute:"2-digit"
-      })+
-      " · остават "+
-      (hours?hours+" ч. ":"")+
-      minutes+" мин.";
-    }else{
-     paidText="Платеното време е изтекло";
-    }
-   }
-  }
-
-  createCard(
-   "#E5A33B",
-   "🅿️",
-   "АКТИВНО ПАРКИРАНЕ",
-   activeParking.placeName||"Паркиране",
-   [placeDetails,paidText].filter(Boolean).join(" · ")
-  );
- }
-
- if(!rendered){
-  const empty=document.createElement("div");
-  empty.style.cssText="padding:20px 12px;text-align:center;border:1px dashed var(--border);border-radius:14px;background:var(--surface-2)";
-
-  const icon=document.createElement("div");
-  icon.textContent="📅";
-  icon.style.cssText="font-size:25px;margin-bottom:8px";
-
-  const title=document.createElement("div");
-  title.style.cssText="font-size:13px;font-weight:700";
-  title.textContent="Всичко е спокойно";
-
-  const detail=document.createElement("div");
-  detail.className="muted";
-  detail.style.cssText="font-size:12px;margin-top:5px";
-  detail.textContent="Нямаш предстоящи часове или активно паркиране.";
-
-  empty.append(icon,title,detail);
-  content.append(empty);
- }
-}
-
-document.addEventListener("DOMContentLoaded",renderDashboardPersonalPanel,{once:true});
 function renderOverview(car){
  const isAtv=getVehicleIcon(car)==="🛞";
  const displayTitle=(car.nick||(isAtv?"ATV":"BMW")).trim();
@@ -5893,7 +5110,6 @@ function renderOverview(car){
  renderHealthWidget(car);
  renderDocsWidget(car);
  renderTimeline(car);
- renderDashboardPersonalPanel();
 }
 
 function updatePhotoPreview(dataUrl){
