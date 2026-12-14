@@ -2342,501 +2342,6 @@ html[data-theme="light"] #screen-garage .stat{
   color:var(--accent);
   font-size:23px;
 }
-
-/* ==========================================
-   M-GARAGE PRO · DASHBOARD REDESIGN
-   Layout · Vehicle card · Panels · Actions
-========================================== */
-
-#screen-garage .dashboard-heading{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:12px;
- margin:4px 0 15px;
-}
-
-#screen-garage .dashboard-eyebrow{
- color:var(--accent);
- font-size:9px;
- font-weight:950;
- letter-spacing:1.5px;
-}
-
-#screen-garage .dashboard-title{
- margin-top:4px;
- font-size:19px;
- font-weight:950;
- letter-spacing:-.45px;
- line-height:1.15;
-}
-
-#screen-garage .dashboard-subtitle{
- margin-top:5px;
- color:var(--muted);
- font-size:11px;
- font-weight:650;
-}
-
-#screen-garage .dashboard-live-status{
- display:flex;
- align-items:center;
- gap:6px;
- flex-shrink:0;
- padding:6px 9px;
- border:1px solid color-mix(in srgb,var(--good) 35%,var(--border));
- border-radius:999px;
- background:var(--good-soft);
- color:var(--good);
- font-size:8px;
- font-weight:950;
- letter-spacing:.45px;
-}
-
-#screen-garage .dashboard-live-dot{
- width:7px;
- height:7px;
- flex:0 0 7px;
- border-radius:50%;
- background:var(--good);
- box-shadow:0 0 9px var(--good);
-}
-
-/* VEHICLE CARD */
-
-#screen-garage .dashboard-vehicle-card{
- display:grid;
- grid-template-columns:minmax(105px,.72fr) minmax(0,1.55fr);
- align-items:stretch;
- gap:15px;
- padding:14px;
- margin:0 0 14px;
-}
-
-#screen-garage .dvc-media{
- position:relative;
- display:flex;
- align-items:stretch;
- min-width:0;
- min-height:150px;
- overflow:hidden;
- border:1px solid color-mix(in srgb,var(--accent) 25%,var(--border));
- border-radius:17px;
- background:
-  radial-gradient(circle at 50% 35%,rgba(55,165,255,.25),transparent 65%),
-  linear-gradient(145deg,var(--surface-3),var(--surface));
-}
-
-#screen-garage .dvc-photo-placeholder{
- display:flex;
- align-items:center;
- justify-content:center;
- width:100%;
- min-height:150px;
- color:color-mix(in srgb,var(--accent) 65%,var(--muted));
- font-size:64px;
- font-weight:950;
- letter-spacing:-5px;
- text-shadow:0 8px 25px rgba(0,0,0,.25);
-}
-
-#screen-garage .dvc-media:has(.hero-photo-frame:not(.hidden)) .dvc-photo-placeholder{
- display:none;
-}
-
-#screen-garage .dvc-media .hero-photo-frame:not(.hidden){
- display:block;
- position:absolute;
- inset:0;
- width:100%;
- height:100%;
- min-height:0;
- max-height:none;
- margin:0;
- aspect-ratio:auto;
- border:0;
- border-radius:0;
- box-shadow:none;
-}
-
-#screen-garage .dvc-media .hero-photo-frame img{
- width:100%;
- height:100%;
- object-fit:cover;
-}
-
-#screen-garage .dvc-content{
- display:flex;
- flex-direction:column;
- justify-content:center;
- min-width:0;
-}
-
-#screen-garage .dvc-content .hero-top{
- align-items:flex-start;
- gap:8px;
-}
-
-#screen-garage .dvc-eyebrow{
- margin-bottom:5px;
- color:var(--accent);
- font-size:8px;
- font-weight:950;
- letter-spacing:1px;
-}
-
-#screen-garage .dvc-content .hero-name{
- font-size:clamp(18px,4vw,25px);
- overflow-wrap:anywhere;
-}
-
-#screen-garage .dvc-content .hero-vin{
- margin-top:5px;
- overflow-wrap:anywhere;
-}
-
-#screen-garage .dvc-content .status-pill{
- flex-shrink:0;
- font-size:8px;
-}
-
-#screen-garage .dvc-content .hero-actions-row{
- display:flex;
- flex-wrap:wrap;
- align-items:center;
- gap:6px;
- margin-top:9px;
-}
-
-#screen-garage .dvc-content .spec-chips{
- display:flex;
- flex-wrap:wrap;
- gap:5px;
- margin-top:9px;
-}
-
-#screen-garage .dvc-content .spec-chip{
- font-size:9px;
- padding:4px 7px;
-}
-
-#screen-garage .dvc-content .stats{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:6px;
- margin-top:10px;
-}
-
-#screen-garage .dvc-content .stat{
- min-width:0;
- min-height:54px;
- padding:8px 9px;
- border-radius:12px;
-}
-
-#screen-garage .dvc-content .stat-label{
- font-size:8px;
- letter-spacing:.65px;
-}
-
-#screen-garage .dvc-content .stat-value{
- margin-top:4px;
- font-size:16px;
- overflow-wrap:anywhere;
-}
-
-/* INFORMATION PANELS */
-
-#screen-garage .dashboard-info-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:10px;
- align-items:stretch;
- margin:0 0 12px;
-}
-
-#screen-garage .dashboard-info-grid > *{
- min-width:0;
- margin:0;
-}
-
-#screen-garage .health-widget,
-#screen-garage .dashboard-commitments{
- height:100%;
- min-width:0;
- padding:13px;
- border-radius:17px;
-}
-
-#screen-garage .dashboard-commitments{
- background:linear-gradient(155deg,var(--surface-2),var(--surface));
- border:1px solid var(--border);
- box-shadow:var(--shadow);
-}
-
-#screen-garage .dashboard-panel-heading{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:8px;
- margin-bottom:11px;
-}
-
-#screen-garage .dashboard-panel-kicker{
- color:var(--muted);
- font-size:8px;
- font-weight:950;
- letter-spacing:1.1px;
-}
-
-#screen-garage .dashboard-panel-title{
- margin-top:3px;
- font-size:12px;
- font-weight:950;
- letter-spacing:.2px;
-}
-
-#screen-garage .dashboard-panel-icon{
- display:flex;
- align-items:center;
- justify-content:center;
- width:32px;
- height:32px;
- flex:0 0 32px;
- border-radius:11px;
- background:var(--accent-soft);
- font-size:16px;
-}
-
-#screen-garage .dashboard-commitments #hwSpotlightContainer{
- min-width:0;
-}
-
-#screen-garage .dashboard-commitments .hw-more-menu{
- margin-top:10px;
- border-top:1px solid var(--border);
- padding-top:8px;
-}
-
-#screen-garage .dashboard-commitments .hw-more-menu summary{
- color:var(--accent);
- font-size:10px;
- font-weight:850;
- cursor:pointer;
-}
-
-#screen-garage .dashboard-commitments .hw-more-actions{
- display:flex;
- flex-direction:column;
- gap:7px;
- margin-top:9px;
-}
-
-#screen-garage .dashboard-service-progress{
- padding:14px;
- margin:0 0 12px;
- border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));
- border-radius:17px;
- background:
-  radial-gradient(120% 130% at 100% 0%,rgba(45,155,255,.13),transparent 65%),
-  var(--surface);
- box-shadow:var(--shadow);
-}
-
-#screen-garage .dashboard-service-progress .hw-meter-wrap{
- margin-top:4px;
-}
-
-#screen-garage .dashboard-service-progress .hw-meter-row{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:10px;
- font-size:11px;
- font-weight:800;
-}
-
-/* QUICK ACTIONS */
-
-#screen-garage .dashboard-quick-actions{
- display:grid;
- grid-template-columns:repeat(5,minmax(0,1fr));
- gap:7px;
- margin:0 0 14px;
-}
-
-#screen-garage .dashboard-action-btn{
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- gap:7px;
- min-width:0;
- min-height:76px;
- padding:9px 3px;
- border:1px solid var(--border);
- border-radius:15px;
- color:var(--text);
- background:var(--surface);
- font-size:8px;
- font-weight:950;
- letter-spacing:.2px;
- text-align:center;
- box-shadow:var(--shadow);
- cursor:pointer;
- transition:transform .16s ease,border-color .16s ease;
-}
-
-#screen-garage .dashboard-action-btn:active{
- transform:scale(.96);
-}
-
-#screen-garage .dashboard-action-icon{
- display:flex;
- align-items:center;
- justify-content:center;
- width:31px;
- height:31px;
- border-radius:11px;
- background:var(--accent-soft);
- color:var(--accent);
- font-size:17px;
- font-weight:950;
-}
-
-#screen-garage .action-service .dashboard-action-icon{
- background:rgba(40,145,255,.15);
- color:#45a9ff;
-}
-
-#screen-garage .action-documents .dashboard-action-icon{
- background:rgba(155,110,255,.15);
- color:#a987ff;
-}
-
-#screen-garage .action-parking .dashboard-action-icon{
- background:rgba(35,190,135,.15);
- color:#27bd8b;
-}
-
-#screen-garage .action-expenses .dashboard-action-icon{
- background:rgba(235,170,55,.15);
- color:#e6ad42;
-}
-
-#screen-garage .action-calendar .dashboard-action-icon{
- background:rgba(235,105,125,.15);
- color:#ed7188;
-}
-
-/* EXISTING DASHBOARD SECTIONS */
-
-#screen-garage > .docs-widget{
- margin:0 0 13px;
- border-radius:16px;
-}
-
-#screen-garage > .drop-panel{
- margin:12px 0;
- border-radius:16px;
- overflow:hidden;
-}
-
-/* LIGHT THEME */
-
-html[data-theme="light"] #screen-garage .dashboard-commitments,
-html[data-theme="light"] #screen-garage .dashboard-service-progress{
- background:linear-gradient(145deg,#fff,#f0f6fc);
- box-shadow:0 8px 22px rgba(30,70,110,.08);
-}
-
-html[data-theme="light"] #screen-garage .dashboard-action-btn{
- background:linear-gradient(145deg,#fff,#f3f7fc);
- box-shadow:0 5px 14px rgba(30,70,110,.07);
-}
-
-/* RESPONSIVE */
-
-@media(max-width:560px){
- #screen-garage .dashboard-info-grid{
-  grid-template-columns:1fr;
- }
-
- #screen-garage .dashboard-vehicle-card{
-  grid-template-columns:minmax(100px,.68fr) minmax(0,1.5fr);
-  gap:11px;
-  padding:11px;
- }
-
- #screen-garage .dvc-media,
- #screen-garage .dvc-photo-placeholder{
-  min-height:145px;
- }
-
- #screen-garage .dashboard-live-status{
-  font-size:7px;
-  padding:5px 7px;
- }
-
- #screen-garage .dashboard-title{
-  font-size:17px;
- }
-}
-
-@media(max-width:380px){
- #screen-garage .dashboard-heading{
-  align-items:flex-start;
- }
-
- #screen-garage .dashboard-subtitle{
-  font-size:10px;
- }
-
- #screen-garage .dashboard-vehicle-card{
-  grid-template-columns:95px minmax(0,1fr);
-  gap:9px;
-  padding:9px;
- }
-
- #screen-garage .dvc-media,
- #screen-garage .dvc-photo-placeholder{
-  min-height:132px;
- }
-
- #screen-garage .dvc-content .hero-name{
-  font-size:18px;
- }
-
- #screen-garage .dvc-content .stat{
-  padding:7px;
- }
-
- #screen-garage .dvc-content .stat-value{
-  font-size:14px;
- }
-
- #screen-garage .dashboard-quick-actions{
-  gap:5px;
- }
-
- #screen-garage .dashboard-action-btn{
-  min-height:69px;
-  gap:5px;
-  font-size:7px;
- }
-
- #screen-garage .dashboard-action-icon{
-  width:27px;
-  height:27px;
-  font-size:15px;
- }
-}
-
-@media(prefers-reduced-motion:reduce){
- #screen-garage .dashboard-action-btn{
-  transition:none;
- }
-}
 </style>
 </head>
 
@@ -2887,124 +2392,51 @@ html[data-theme="light"] #screen-garage .dashboard-action-btn{
  </div>
 
  <main id="mainContent" class="hidden">
-    <section class="screen active" id="screen-garage">
-
-   <div class="dashboard-heading">
-    <div>
-     <div class="dashboard-eyebrow">M-GARAGE PRO · DIGITAL WORKSHOP</div>
-     <div class="dashboard-title">МОЕТО ПРЕВОЗНО СРЕДСТВО</div>
-     <div class="dashboard-subtitle">Твоят автомобил. Твоята сервизна история.</div>
-    </div>
-    <div class="dashboard-live-status">
-     <span class="dashboard-live-dot"></span>
-     АКТИВЕН ПРОФИЛ
-    </div>
-   </div>
-
-   <div class="hero-card dashboard-vehicle-card">
-
-    <div class="dvc-media">
-     <div class="dvc-photo-placeholder" aria-hidden="true">M</div>
-     <div class="hero-photo-frame hidden" id="heroPhotoFrame">
-      <img id="heroPhotoImg" alt="Снимка на превозното средство">
-     </div>
-    </div>
-
-    <div class="dvc-content">
-
-     <div class="hero-top">
-      <div class="dvc-identity">
-       <div class="dvc-eyebrow">ОСНОВЕН АВТОМОБИЛ</div>
-       <div class="hero-name" id="vehicleName">BMW</div>
-       <div class="hero-vin" id="vehicleVin"></div>
-      </div>
-      <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
-     </div>
-
-     <div class="hero-actions-row">
-      <div class="reg-banner hidden" id="heroRegBanner"></div>
-      <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
-     </div>
-
-     <div class="spec-chips" id="overviewDetails"></div>
-
-     <div class="stats">
-      <div class="stat">
-       <div class="stat-label">ПРОБЕГ</div>
-       <div class="stat-value" id="statMileage">0 km</div>
-      </div>
-      <div class="stat">
-       <div class="stat-label">СЕРВИЗИ</div>
-       <div class="stat-value" id="statServices">0</div>
-      </div>
-      <div class="stat">
-       <div class="stat-label">РАЗХОДИ</div>
-       <div class="stat-value" id="statExpenses">0 €</div>
-      </div>
-      <div class="stat">
-       <div class="stat-label">НАПОМНЯНИЯ</div>
-       <div class="stat-value" id="statReminders">0</div>
-      </div>
-     </div>
-
-    </div>
-   </div>
-
-   <div class="dashboard-info-grid">
-
-    <div class="health-widget is-good" id="healthWidget">
-     <div class="hw-head">
-      <div>
-       <div class="hw-kicker">СЪСТОЯНИЕ НА АВТОМОБИЛА</div>
-       <div class="hw-status" id="hwStatusText" style="color:var(--good)">● ВСИЧКО Е В НОРМА</div>
-      </div>
-      <div class="hw-pills" id="hwBadges"></div>
-     </div>
-
-     <div class="hw-metrics">
-      <div class="hw-metric">
-       <div class="hw-metric-label">ОСТАВАЩ ПРОБЕГ</div>
-       <div class="hw-metric-val" id="hwKmLeft">—</div>
-       <div class="hw-metric-sub" id="hwKmSub">Няма зададен пробег</div>
-      </div>
-      <div class="hw-metric">
-       <div class="hw-metric-label">СЛЕДВАЩ СРОК</div>
-       <div class="hw-metric-val" id="hwDateLeft">—</div>
-       <div class="hw-metric-sub" id="hwDateSub">Няма зададена дата</div>
-      </div>
-     </div>
-    </div>
-
-    <div class="dashboard-commitments panel">
-     <div class="dashboard-panel-heading">
-      <div>
-       <div class="dashboard-panel-kicker">ПЛАНИРАНЕ</div>
-       <div class="dashboard-panel-title">АНГАЖИМЕНТИ</div>
-      </div>
-      <span class="dashboard-panel-icon">📅</span>
-     </div>
-
-     <div id="hwSpotlightContainer"></div>
-
-     <details class="hw-more-menu">
-      <summary>Още действия</summary>
-      <div class="hw-more-actions" id="hwMoreActions">
-       <button class="btn small" id="hwAddReminderBtn" type="button">＋ Добави напомняне</button>
-       <button class="btn secondary small" id="hwOpenAllBtn" type="button">☰ Всички напомняния</button>
-       <div id="hwReminderActions"></div>
-      </div>
-     </details>
-    </div>
-
-   </div>
-
-   <div class="dashboard-service-progress">
-    <div class="dashboard-panel-heading">
+  <section class="screen active" id="screen-garage">
+   <div class="hero-card">
+    <div class="hero-top">
      <div>
-      <div class="dashboard-panel-kicker">ПОДДРЪЖКА</div>
-      <div class="dashboard-panel-title">ДО СЛЕДВАЩО ОБСЛУЖВАНЕ</div>
+      <div class="hero-name" id="vehicleName">BMW</div>
+      <div class="hero-vin" id="vehicleVin"></div>
      </div>
-     <span class="dashboard-panel-icon">🛠️</span>
+     <div class="status-pill" id="vehicleStatus">АКТИВЕН</div>
+    </div>
+    <div class="hero-actions-row">
+     <div class="reg-banner hidden" id="heroRegBanner"></div>
+     <button class="glance-pill-btn" id="quickGlanceBtn" type="button">⚡ Бърз поглед</button>
+    </div>
+    <div class="spec-chips" id="overviewDetails"></div>
+    <div class="hero-photo-frame hidden" id="heroPhotoFrame">
+     <img id="heroPhotoImg" alt="Снимка на превозното средство">
+    </div>
+    <div class="stats">
+     <div class="stat"><div class="stat-label">ПРОБЕГ</div><div class="stat-value" id="statMileage">0 km</div></div>
+     <div class="stat"><div class="stat-label">СЕРВИЗИ</div><div class="stat-value" id="statServices">0</div></div>
+     <div class="stat"><div class="stat-label">РАЗХОДИ</div><div class="stat-value" id="statExpenses">0 €</div></div>
+     <div class="stat"><div class="stat-label">НАПОМНЯНИЯ</div><div class="stat-value" id="statReminders">0</div></div>
+    </div>
+   </div>
+
+   <div class="health-widget is-good" id="healthWidget">
+    <div class="hw-head">
+     <div>
+      <div class="hw-kicker">СЪСТОЯНИЕ И НАПОМНЯНИЯ</div>
+      <div class="hw-status" id="hwStatusText" style="color:var(--good)">● ВСИЧКО Е В НОРМА</div>
+     </div>
+     <div class="hw-pills" id="hwBadges"></div>
+    </div>
+
+    <div class="hw-metrics">
+     <div class="hw-metric">
+      <div class="hw-metric-label">ОСТАВАЩ ПРОБЕГ</div>
+      <div class="hw-metric-val" id="hwKmLeft">—</div>
+      <div class="hw-metric-sub" id="hwKmSub">Няма зададен пробег</div>
+     </div>
+     <div class="hw-metric">
+      <div class="hw-metric-label">СЛЕДВАЩ СРОК</div>
+      <div class="hw-metric-val" id="hwDateLeft">—</div>
+      <div class="hw-metric-sub" id="hwDateSub">Няма зададена дата</div>
+     </div>
     </div>
 
     <div class="hw-meter-wrap" id="hwMeterWrap">
@@ -3016,6 +2448,17 @@ html[data-theme="light"] #screen-garage .dashboard-action-btn{
       <div class="hw-meter-fill" id="hwMeterFill"></div>
      </div>
     </div>
+
+    <div id="hwSpotlightContainer"></div>
+
+                        <details class="hw-more-menu">
+     <summary>Още действия</summary>
+     <div class="hw-more-actions" id="hwMoreActions">
+      <button class="btn small" id="hwAddReminderBtn" type="button">＋ Добави напомняне</button>
+      <button class="btn secondary small" id="hwOpenAllBtn" type="button">☰ Всички напомняния</button>
+      <div id="hwReminderActions"></div>
+     </div>
+    </details>
    </div>
 
    <div class="docs-widget" id="docsWidget">
@@ -3028,29 +2471,6 @@ html[data-theme="light"] #screen-garage .dashboard-action-btn{
      <button class="btn small" id="dwAddDocBtn" type="button" title="Добави документ" aria-label="Добави документ">＋</button>
      <button class="btn secondary small" id="dwOpenAllBtn" type="button" title="Всички документи" aria-label="Всички документи">☰</button>
     </div>
-   </div>
-
-   <div class="dashboard-quick-actions">
-    <button class="dashboard-action-btn action-service" type="button" data-dashboard-action="service">
-     <span class="dashboard-action-icon">🛠️</span>
-     <span>СЕРВИЗ</span>
-    </button>
-    <button class="dashboard-action-btn action-documents" type="button" data-dashboard-action="documents">
-     <span class="dashboard-action-icon">📄</span>
-     <span>ДОКУМЕНТИ</span>
-    </button>
-    <button class="dashboard-action-btn action-parking" type="button" data-dashboard-action="parking">
-     <span class="dashboard-action-icon">P</span>
-     <span>ПАРКИНГ</span>
-    </button>
-    <button class="dashboard-action-btn action-expenses" type="button" data-dashboard-action="expenses">
-     <span class="dashboard-action-icon">€</span>
-     <span>РАЗХОДИ</span>
-    </button>
-    <button class="dashboard-action-btn action-calendar" type="button" data-dashboard-action="calendar">
-     <span class="dashboard-action-icon">📅</span>
-     <span>КАЛЕНДАР</span>
-    </button>
    </div>
 
    <details class="drop-panel" open>
@@ -3090,7 +2510,6 @@ html[data-theme="light"] #screen-garage .dashboard-action-btn{
     </summary>
     <div id="financeSummary"></div>
    </details>
-
   </section>
 
   <section class="screen" id="screen-service">
