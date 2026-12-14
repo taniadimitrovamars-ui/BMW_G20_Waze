@@ -463,6 +463,8 @@ function render(){
  renderHistory();
  const warning=$("parkingStorageWarning");
  if(warning)warning.hidden=!state.storageError;
+ const formPanel=$("parkingFormPanel");
+ if(formPanel)formPanel.hidden=!!state.active;
  const save=$("parkingSave");
  if(save)save.disabled=state.storageError||state.busy||!!state.active;
  const spot=$("parkingSpot"),note=$("parkingNote"),duration=$("parkingDuration");
@@ -791,10 +793,10 @@ function buildScreen(){
  section.className="screen";section.id="screen-parking";
  section.innerHTML=`
   <div class="app-return-row"><button class="app-return-btn" id="parkingBack" type="button">← Към APP</button></div>
-  <div class="mp-panel" style="margin-top:6px">
+  <div id="parkingStorageWarning" class="mp-warning" hidden>Запазените данни за паркиране не могат да бъдат прочетени. За защита на информацията записването е спряно. Не изтривай данните на браузъра.</div>
+  <div id="parkingMessage" class="mp-message" hidden></div>
+  <div class="mp-panel" id="parkingFormPanel" style="margin-top:6px">
    <div class="mp-title">ПАРКИНГ</div>
-   <div id="parkingStorageWarning" class="mp-warning" hidden>Запазените данни за паркиране не могат да бъдат прочетени. За защита на информацията записването е спряно. Не изтривай данните на браузъра.</div>
-   <div id="parkingMessage" class="mp-message" hidden></div>
    <div class="mp-field"><label for="parkingSpot">Паркомясто / ниво</label><input id="parkingSpot" type="text" maxlength="120" placeholder="Напр. -2, сектор B, място 24"></div>
    <div class="mp-field"><label for="parkingNote">Бележка</label><textarea id="parkingNote" maxlength="500" placeholder="Допълнителна информация за мястото…"></textarea></div>
    <div class="mp-field"><label for="parkingDuration">Платено паркиране в минути (0 = без таймер)</label><input id="parkingDuration" type="number" min="0" max="1440" step="1" value="60" inputmode="numeric"></div>
