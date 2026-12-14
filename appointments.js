@@ -414,5 +414,13 @@ load();
 buildScreen();
 if($("aptDate"))resetForm();
 render();
-window.MGAppointments={buildIcs,cleanItem};
+window.MGAppointments={
+ buildIcs,
+ cleanItem,
+ getUpcoming:()=>state.items
+  .filter(a=>!isPast(a))
+  .sort(bySoonest)
+  .slice(0,3)
+  .map(a=>({...a}))
+};
 })();
