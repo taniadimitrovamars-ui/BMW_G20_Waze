@@ -5066,6 +5066,12 @@ function renderDashboardPersonalPanel(){
  const content=$("dashboardPersonalContent");
  if(!panel||!content)return;
 
+ panel.style.cssText="margin-top:12px;padding:16px;border:1px solid var(--border);border-radius:18px;background:var(--surface)";
+ const sectionTitle=panel.querySelector(".section-title");
+ if(sectionTitle){
+  sectionTitle.style.cssText="font-size:13px;font-weight:800;letter-spacing:1px;margin-bottom:14px";
+ }
+
  const appointmentsBtn=$("dashboardAppointmentsBtn");
  if(appointmentsBtn&&!appointmentsBtn.dataset.bound){
   appointmentsBtn.addEventListener("click",()=>showScreen("appointments"));
@@ -5077,6 +5083,12 @@ function renderDashboardPersonalPanel(){
   parkingBtn.addEventListener("click",()=>showScreen("parking"));
   parkingBtn.dataset.bound="1";
  }
+
+ [appointmentsBtn,parkingBtn].forEach(btn=>{
+  if(btn){
+   btn.style.cssText="flex:1;min-height:44px;border-radius:12px;font-weight:700";
+  }
+ });
 
  let upcoming=[];
  if(typeof window.MGAppointments?.getUpcoming==="function"){
@@ -5093,31 +5105,46 @@ function renderDashboardPersonalPanel(){
  }
 
  content.replaceChildren();
+ content.style.cssText="display:grid;gap:10px";
+
  let rendered=0;
 
- const addItem=(heading,detail)=>{
-  const item=document.createElement("div");
-  item.style.cssText="padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
+ const createCard=(accent,icon,label,heading,detail)=>{
+  const card=document.createElement("div");
+  card.style.cssText="display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--border);border-radius:15px;background:var(--surface-2);border-left:3px solid "+accent;
+
+  const iconBox=document.createElement("div");
+  iconBox.textContent=icon;
+  iconBox.style.cssText="width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;background:"+accent+"18;font-size:21px";
+
+  const body=document.createElement("div");
+  body.style.cssText="min-width:0;flex:1";
+
+  const top=document.createElement("div");
+  top.style.cssText="font-size:10px;font-weight:800;letter-spacing:.8px;color:"+accent+";margin-bottom:4px";
+  top.textContent=label;
 
   const title=document.createElement("div");
-  title.style.fontWeight="700";
+  title.style.cssText="font-size:14px;font-weight:800;line-height:1.35;overflow-wrap:anywhere";
   title.textContent=heading;
-  item.append(title);
+
+  body.append(top,title);
 
   if(detail){
    const sub=document.createElement("div");
    sub.className="muted";
-   sub.style.marginTop="4px";
+   sub.style.cssText="font-size:12px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere";
    sub.textContent=detail;
-   item.append(sub);
+   body.append(sub);
   }
 
-  content.append(item);
+  card.append(iconBox,body);
+  content.append(card);
   rendered++;
  };
 
  if(Array.isArray(upcoming)){
-  upcoming.forEach(a=>{
+  upcoming.forEach((a,index)=>{
    if(!a)return;
 
    const date=new Date(String(a.date||"")+"T00:00:00");
@@ -5135,7 +5162,13 @@ function renderDashboardPersonalPanel(){
     a.category||""
    ].filter(Boolean).join(" · ");
 
-   addItem(a.title||a.category||"Предстоящ час",details);
+   createCard(
+    "#4298F5",
+    "📅",
+    index===0?"СЛЕДВАЩ ЧАС":"ПРЕДСТОЯЩ АНГАЖИМЕНТ",
+    a.title||a.category||"Предстоящ час",
+    details
+   );
   });
  }
 
@@ -5171,16 +5204,33 @@ function renderDashboardPersonalPanel(){
    }
   }
 
-  addItem(
-   activeParking.placeName||"АКТИВНО ПАРКИРАНЕ",
+  createCard(
+   "#E5A33B",
+   "🅿️",
+   "АКТИВНО ПАРКИРАНЕ",
+   activeParking.placeName||"Паркиране",
    [placeDetails,paidText].filter(Boolean).join(" · ")
   );
  }
 
  if(!rendered){
   const empty=document.createElement("div");
-  empty.className="muted";
-  empty.textContent="Няма предстоящи часове или активно паркиране.";
+  empty.style.cssText="padding:20px 12px;text-align:center;border:1px dashed var(--border);border-radius:14px;background:var(--surface-2)";
+
+  const icon=document.createElement("div");
+  icon.textContent="📅";
+  icon.style.cssText="font-size:25px;margin-bottom:8px";
+
+  const title=document.createElement("div");
+  title.style.cssText="font-size:13px;font-weight:700";
+  title.textContent="Всичко е спокойно";
+
+  const detail=document.createElement("div");
+  detail.className="muted";
+  detail.style.cssText="font-size:12px;margin-top:5px";
+  detail.textContent="Нямаш предстоящи часове или активно паркиране.";
+
+  empty.append(icon,title,detail);
   content.append(empty);
  }
 }
