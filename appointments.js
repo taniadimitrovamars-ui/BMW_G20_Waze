@@ -78,12 +78,12 @@ function buildIcs(a){
   const endH=hh>=23?"23":pad(hh+1),endM=hh>=23?"59":tm[2];
   start="DTSTART:"+ymd+"T"+tm[1]+tm[2]+"00";
   end="DTEND:"+ymd+"T"+endH+endM+"00";
-  trigger="TRIGGER:-PT1H";
+  trigger="TRIGGER:-P1D";
  }else{
   const n=new Date(d.getTime()+86400000);
   start="DTSTART;VALUE=DATE:"+ymd;
   end="DTEND;VALUE=DATE:"+n.getFullYear()+pad(n.getMonth()+1)+pad(n.getDate());
-  trigger="TRIGGER:-PT15H";
+  trigger="TRIGGER:-P1D";
  }
  const title=(a.title?a.category+": "+a.title:"Час за "+a.category)+(a.time?" в "+a.time:"");
  const desc="Записан час ("+a.category+")"+(a.title?" — "+a.title:"")+" на "+dotDate(a.date)+(a.time?" в "+a.time:"")+"."+(a.note?" Бележка: "+a.note:"");
