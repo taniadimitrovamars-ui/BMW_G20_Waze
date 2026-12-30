@@ -2567,11 +2567,11 @@ html[data-theme="light"] #screen-garage .stat{
    </div>
   </section>
 
-  <section class="screen" id="screen-apps">
+    <section class="screen" id="screen-apps">
    <div class="app-hub-intro">
     <div class="app-hub-kicker">M-GARAGE PRO · APPLICATIONS</div>
     <div class="app-hub-title">APP CENTER</div>
-        <div class="app-hub-subtitle">Избери инструмент и продължи работата си.</div>
+    <div class="app-hub-subtitle">Избери инструмент и продължи работата си.</div>
    </div>
 
    <button class="app-launch-card" id="openMlogApp" type="button">
@@ -2591,6 +2591,7 @@ html[data-theme="light"] #screen-garage .stat{
     </span>
     <span class="app-launch-arrow">›</span>
    </button>
+
    <button class="app-launch-card" id="openParkingApp" type="button">
     <span class="app-launch-icon">P</span>
     <span class="app-launch-copy">
@@ -2599,6 +2600,40 @@ html[data-theme="light"] #screen-garage .stat{
     </span>
     <span class="app-launch-arrow">›</span>
    </button>
+
+   <button class="app-launch-card" id="openWurthAiApp" type="button">
+    <span class="app-launch-icon">🧠</span>
+    <span class="app-launch-copy">
+     <span class="app-launch-name">WÜRTH AI DESK</span>
+     <span class="app-launch-desc">AI бизнес асистент · Excel анализи · Клиенти · Продажби · Бонуси.</span>
+    </span>
+    <span class="app-launch-arrow">›</span>
+   </button>
+  </section>
+
+  <section class="screen" id="screen-wurth">
+   <div class="app-return-row">
+    <button class="app-return-btn" id="backFromWurth" type="button">← Към APP</button>
+   </div>
+
+   <div class="panel" style="margin-top:6px">
+    <div class="section-title">WÜRTH AI DESK</div>
+    <div class="muted">SMART KAM ASSISTANT</div>
+
+    <div style="text-align:center;padding:30px 12px">
+     <div style="font-size:42px;margin-bottom:12px">🧠</div>
+     <div style="font-size:20px;font-weight:900;margin-bottom:8px">Твоят AI бизнес асистент</div>
+     <div class="muted">
+      Анализ на продажби, клиенти, продуктови групи,
+      цени и бонуси.
+     </div>
+     <div class="alert" style="margin-top:18px;text-align:left">
+      Работното пространство се подготвя.
+      Следващата стъпка е добавяне на Excel Intelligence
+      и AI функционалностите.
+     </div>
+    </div>
+   </div>
   </section>
 
   <section class="screen" id="screen-logs">
@@ -3444,14 +3479,14 @@ function updateFab(){
 }
 
 function showScreen(screenName){
- const valid=["garage","service","apps","logs","mgu","wallet","appointments","parking","more"];
+  const valid=["garage","service","apps","logs","mgu","wallet","appointments","parking","wurth","more"];
  if(!valid.includes(screenName))screenName="garage";
  currentScreen=screenName;
 
  document.querySelectorAll("main .screen").forEach(sec=>{
   sec.classList.toggle("active",sec.id==="screen-"+screenName);
  });
- const activeNavScreen=(screenName==="logs"||screenName==="mgu"||screenName==="wallet"||screenName==="appointments"||screenName==="parking")?"apps":screenName;
+ const activeNavScreen=(screenName==="logs"||screenName==="mgu"||screenName==="wallet"||screenName==="appointments"||screenName==="parking"||screenName==="wurth")?"apps":screenName;
  document.querySelectorAll("#bottomNav .nav-btn").forEach(btn=>{
   btn.classList.toggle("active",btn.dataset.screen===activeNavScreen);
  });
@@ -6236,6 +6271,8 @@ $("openMlogApp")?.addEventListener("click",()=>showScreen("logs"));
 $("openMguApp")?.addEventListener("click",()=>showScreen("mgu"));
 $("backFromMlog")?.addEventListener("click",()=>showScreen("apps"));
 $("backFromMgu")?.addEventListener("click",()=>showScreen("apps"));
+$("openWurthAiApp")?.addEventListener("click",()=>showScreen("wurth"));
+$("backFromWurth")?.addEventListener("click",()=>showScreen("apps"));
 document.querySelectorAll("#serviceSegs .seg-btn").forEach(btn=>{
  btn.addEventListener("click",()=>showSeg(btn.dataset.seg));
 });
