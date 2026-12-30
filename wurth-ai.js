@@ -219,10 +219,13 @@
  }
 
  const fmt=n=>Number(n).toLocaleString("bg-BG",{maximumFractionDigits:2});
+ function countedRows(){
+  return state.includeNoPF?state.dataRows:state.dataRows.filter(r=>!r.some(v=>safeText(v).trim().toLowerCase()==="noproductfamily"));
+ }
 
  function numericColumns(){
   return state.headers.map((name,index)=>{
-   const values=state.dataRows.map(r=>numberValue(r[index])).filter(v=>v!==null);
+   const values=countedRows().map(r=>numberValue(r[index])).filter(v=>v!==null);
    const nonEmpty=state.dataRows.filter(r=>safeText(r[index]).trim()!=="").length;
       const excluded=/(^|[^a-zа-я0-9])(id|код|номер|№|телефон|поща|zip|eik|булстат|артикул|дата|date)($|[^a-zа-я0-9])|code$|%|^(год|година|месец|year|month)$/i.test(name);
    return {name,index,values,nonEmpty,excluded};
@@ -381,7 +384,7 @@
     return;
    }
 
-   const sum=key=>groups.reduce((total,g)=>total+(Number.isFinite(g[key])?g[key]:0),0);
+   const sum=key=>countedRows().reduce((total,row)=>total+(get(row,key)||0),0);
    const totalTO=sum("turnover");
    const totalTOPY=sum("turnoverPY");
    const totalGP=sum("gp");
@@ -584,6 +587,16 @@
  });
 
  ui.clear.addEventListener("click",reset);
+ const npfButton=el("button","btn secondary small","NoProductFamily: изключен");
+ npfButton.type="button";
+ ui.answer.before(npfButton);
+ npfButton.addEventListener("click",()=>{
+  state.includeNoPF=!state.includeNoPF;
+  npfButton.textContent="NoProductFamily: "+(state.includeNoPF?"включен":"изключен");
+  if(!state.dataRows.length)return;
+  renderSummary();
+  if(ui.answer.querySelector(".wurth-answer-card"))parseQuestion();
+ });
 
  reset();
 })();
