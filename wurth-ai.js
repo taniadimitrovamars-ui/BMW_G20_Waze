@@ -1,0 +1,571 @@
+
+"use strict";
+
+/* ==========================================
+   WÜRTH AI DESK · EXCEL INTELLIGENCE
+   Version: 0.1 · Локален анализ без облачно изпращане
+   Поддържа: .xlsx, .csv, .tsv
+   Данните се пазят само в паметта на текущата сесия.
+========================================== */
+(function(){
+ const $=id=>document.getElementById(id);
+ const state={fileName:"",workbook:[],sheetName:"",rows:[],headers:[],dataRows:[],headerIndex:0};
+ const ui={
+  file:$("wurthExcelFile"),sheet:$("wurthSheetSelect"),status:$("wurthExcelStatus"),
+  details:$("wurthFileDetails"),summary:$("wurthExcelSummary"),preview:$("wurthExcelPreview"),
+  question:$("wurthQuestion"),answer:$("wurthAnswer"),clear:$("wurthClearFile"),ask:$("wurthAskButton")
+ };
+ if(!ui.file||!ui.sheet||!ui.status||!ui.summary||!ui.preview)return;
+ const setStatus=(message,tone="")=>{ui.status.textContent=message;ui.status.dataset.tone=tone;};
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
+ const empty=(node,message)=>{node.replaceChildren(el("div","wurth-empty",message));};
+ const safeText=v=>v===null||v===undefined?"":String(v);
+
+ function parseCsv(text,delimiter){
+  const rows=[];let row=[],cell="",quoted=false;
+  for(let i=0;i<text.length;i++){
+   const ch=text[i];
+   if(quoted){
+    if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}
+    else if(ch==='"')quoted=false;
+    else cell+=ch;
+   }else if(ch==='"'&&cell==="")quoted=true;
+   else if(ch===delimiter){row.push(cell);cell="";}
+   else if(ch==="\n"){row.push(cell.replace(/\r$/,""));rows.push(row);row=[];cell="";}
+   else cell+=ch;
+  }
+  if(cell!==""||row.length){row.push(cell.replace(/\r$/,""));rows.push(row);}
+  return rows.filter(r=>r.some(v=>safeText(v).trim()!==""));
+ }
+
+ function detectDelimiter(text){
+  const line=(text.split(/\r?\n/).find(v=>v.trim())||"");
+  const candidates=["\t",";",","];
+  return candidates.map(d=>({d,count:line.split(d).length-1})).sort((a,b)=>b.count-a.count)[0].d;
+ }
+
+ function columnIndex(ref){
+  let n=0;
+  const letters=String(ref||"").match(/[A-Z]+/i)?.[0]||"A";
+  for(const c of letters.toUpperCase())n=n*26+c.charCodeAt(0)-64;
+  return n-1;
+ }
+
+ function xmlDoc(bytes){
+  const text=new TextDecoder("utf-8").decode(bytes);
+  const doc=new DOMParser().parseFromString(text,"application/xml");
+  if(doc.querySelector("parsererror"))throw new Error("Excel файлът съдържа невалиден XML блок.");
+  return doc;
+ }
+
+ async function unzip(file){
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let eocd=-1;
+  for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--){
+   if(view.getUint32(p,true)===0x06054b50){eocd=p;break;}
+  }
+  if(eocd<0)throw new Error("Файлът не е валиден XLSX/ZIP архив.");
+  const entries=view.getUint16(eocd+10,true);
+  const directoryOffset=view.getUint32(eocd+16,true);
+  const files=new Map();
+  let p=directoryOffset;
+
+  for(let i=0;i<entries;i++){
+   if(view.getUint32(p,true)!==0x02014b50)throw new Error("Повредена ZIP структура в Excel файла.");
+   const method=view.getUint16(p+10,true);
+   const compressedSize=view.getUint32(p+20,true);
+   const nameLength=view.getUint16(p+28,true);
+   const extraLength=view.getUint16(p+30,true);
+   const commentLength=view.getUint16(p+32,true);
+   const localOffset=view.getUint32(p+42,true);
+   const name=new TextDecoder().decode(bytes.slice(p+46,p+46+nameLength));
+   const localNameLength=view.getUint16(localOffset+26,true);
+   const localExtraLength=view.getUint16(localOffset+28,true);
+   const dataOffset=localOffset+30+localNameLength+localExtraLength;
+   const compressed=bytes.slice(dataOffset,dataOffset+compressedSize);
+   files.set(name,{method,compressed});
+   p+=46+nameLength+extraLength+commentLength;
+  }
+
+  async function read(path){
+   const entry=files.get(path);
+   if(!entry)return null;
+   if(entry.method===0)return entry.compressed;
+   if(entry.method!==8)throw new Error("Excel файлът използва неподдържан ZIP метод: "+entry.method);
+   if(typeof DecompressionStream!=="function")throw new Error("Този браузър не поддържа локално разархивиране на XLSX. Използвай CSV експорт.");
+   try{
+    const stream=new Blob([entry.compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+   }catch(error){
+    throw new Error("Неуспешно разархивиране на Excel лист. Провери файла или използвай CSV експорт.");
+   }
+  }
+  return {read};
+ }
+
+ function cellValue(cell,shared){
+  const type=cell.getAttribute("t");
+  const v=cell.getElementsByTagName("v")[0];
+  const raw=v?v.textContent:"";
+  if(type==="s")return shared[Number(raw)]??"";
+  if(type==="inlineStr")return cell.getElementsByTagName("is")[0]?.textContent||"";
+  if(type==="b")return raw==="1"?"Да":"Не";
+  if(type==="str"||type==="e")return raw;
+  return raw===""?"":Number.isFinite(Number(raw))?Number(raw):raw;
+ }
+
+ async function parseXlsx(file){
+  const zip=await unzip(file);
+  const workbookBytes=await zip.read("xl/workbook.xml");
+  const relsBytes=await zip.read("xl/_rels/workbook.xml.rels");
+  if(!workbookBytes||!relsBytes)throw new Error("Не откривам структурата на работната книга.");
+
+  const workbook=xmlDoc(workbookBytes);
+  const rels=xmlDoc(relsBytes);
+  const relMap={};
+
+  Array.from(rels.getElementsByTagName("Relationship")).forEach(r=>{
+   relMap[r.getAttribute("Id")]=r.getAttribute("Target");
+  });
+
+  const sharedBytes=await zip.read("xl/sharedStrings.xml");
+  const shared=[];
+
+  if(sharedBytes){
+   Array.from(xmlDoc(sharedBytes).getElementsByTagName("si")).forEach(si=>{
+    shared.push(si.textContent||"");
+   });
+  }
+
+  const sheets=[];
+
+  for(const sheet of Array.from(workbook.getElementsByTagName("sheet"))){
+   const id=sheet.getAttribute("r:id");
+   const target=relMap[id];
+   if(!target)continue;
+
+   let path=target.replace(/^\/+/,"");
+   if(!path.startsWith("xl/"))path="xl/"+path.replace(/^\.\//,"");
+
+   const sheetBytes=await zip.read(path);
+   if(!sheetBytes)continue;
+
+   const doc=xmlDoc(sheetBytes);
+   const rows=[];
+
+   Array.from(doc.getElementsByTagName("row")).forEach(rowNode=>{
+    const row=[];
+    Array.from(rowNode.getElementsByTagName("c")).forEach(cell=>{
+     const ix=columnIndex(cell.getAttribute("r"));
+     row[ix]=cellValue(cell,shared);
+    });
+    rows.push(row.map(v=>v===undefined?"":v));
+   });
+
+   sheets.push({
+    name:sheet.getAttribute("name")||("Лист "+(sheets.length+1)),
+    rows
+   });
+  }
+
+  if(!sheets.length)throw new Error("Не открих четими работни листове в XLSX файла.");
+  return sheets;
+ }
+
+ function normalizeRows(rows){
+  const source=rows.filter(r=>Array.isArray(r)&&r.some(v=>safeText(v).trim()!==""));
+  if(!source.length)throw new Error("Файлът не съдържа таблица с данни.");
+
+  let headerIndex=0;
+  let best=-1;
+
+  source.slice(0,12).forEach((r,i)=>{
+   const count=r.filter(v=>safeText(v).trim()!=="").length;
+   if(count>best){best=count;headerIndex=i;}
+  });
+
+  const headers=(source[headerIndex]||[]).map((v,i)=>safeText(v).trim()||("Колона "+(i+1)));
+  const width=Math.max(headers.length,...source.map(r=>r.length));
+
+  while(headers.length<width)headers.push("Колона "+(headers.length+1));
+
+  const dataRows=source.slice(headerIndex+1)
+   .filter(r=>r.some(v=>safeText(v).trim()!==""))
+   .map(r=>headers.map((_,i)=>r[i]??""));
+
+  return {headers,dataRows,headerIndex};
+ }
+
+ function numberValue(value){
+  if(typeof value==="number"&&Number.isFinite(value))return value;
+  let s=safeText(value).trim().replace(/[\s\u00a0€$£%]/g,"");
+  if(!s)return null;
+
+  if(s.includes(",")&&s.includes(".")){
+   if(s.lastIndexOf(",")>s.lastIndexOf("."))s=s.replace(/\./g,"").replace(",",".");
+   else s=s.replace(/,/g,"");
+  }else if(s.includes(",")){
+   s=s.replace(",",".");
+  }
+
+  const n=Number(s);
+  return Number.isFinite(n)?n:null;
+ }
+
+ const fmt=n=>Number(n).toLocaleString("bg-BG",{maximumFractionDigits:2});
+
+ function numericColumns(){
+  return state.headers.map((name,index)=>{
+   const values=state.dataRows.map(r=>numberValue(r[index])).filter(v=>v!==null);
+   const nonEmpty=state.dataRows.filter(r=>safeText(r[index]).trim()!=="").length;
+   const excluded=/(^|\b)(id|код|телефон|поща|zip|eik|булстат)(\b|$)/i.test(name);
+   return {name,index,values,nonEmpty,excluded};
+  }).filter(c=>!c.excluded&&c.values.length>=Math.max(2,Math.ceil(state.dataRows.length*.35)));
+ }
+
+ function renderSummary(){
+  ui.summary.replaceChildren();
+
+  const metrics=[
+   {label:"Редове с данни",value:fmt(state.dataRows.length)},
+   {label:"Колони",value:fmt(state.headers.length)},
+   {label:"Работен лист",value:state.sheetName}
+  ];
+
+  const grid=el("div","wurth-kpi-grid");
+
+  metrics.forEach(m=>{
+   const card=el("div","wurth-kpi");
+   card.append(el("span","wurth-kpi-label",m.label),el("strong","wurth-kpi-value",m.value));
+   grid.append(card);
+  });
+
+  ui.summary.append(grid);
+
+  const cols=numericColumns();
+
+  if(cols.length){
+   const heading=el("div","wurth-subheading","Числови колони · бърза проверка");
+   ui.summary.append(heading);
+
+   const list=el("div","wurth-metric-list");
+
+   cols.slice(0,6).forEach(c=>{
+    const sum=c.values.reduce((a,b)=>a+b,0);
+    const line=el("div","wurth-metric-row");
+    line.append(el("span","wurth-metric-name",c.name),el("strong","wurth-metric-value",fmt(sum)));
+    list.append(line);
+   });
+
+   ui.summary.append(list);
+  }
+ }
+
+ function renderPreview(){
+  ui.preview.replaceChildren();
+
+  const table=el("div","wurth-table-wrap");
+  const t=el("table","wurth-data-table");
+  const thead=el("thead");
+  const hr=el("tr");
+
+  state.headers.forEach(h=>hr.append(el("th","",h)));
+  thead.append(hr);
+  t.append(thead);
+
+  const body=el("tbody");
+
+  state.dataRows.slice(0,12).forEach(row=>{
+   const tr=el("tr");
+   state.headers.forEach((_,i)=>tr.append(el("td","",safeText(row[i]))));
+   body.append(tr);
+  });
+
+  t.append(body);
+  table.append(t);
+  ui.preview.append(table);
+
+  ui.details.textContent=state.fileName+" · "+state.dataRows.length+" реда · показани първите "+Math.min(12,state.dataRows.length);
+ }
+
+ function showData(){
+  renderSummary();
+  renderPreview();
+  empty(ui.answer,"Задай въпрос за данните. Анализът в тази версия се изпълнява локално в браузъра.");
+  setStatus("Файлът е прочетен успешно. Данните остават на това устройство.","good");
+ }
+
+ function loadSheet(name){
+  const sheet=state.workbook.find(s=>s.name===name);
+  if(!sheet)return;
+  state.sheetName=sheet.name;
+  state.rows=sheet.rows;
+  Object.assign(state,normalizeRows(sheet.rows));
+  showData();
+ }
+
+  function parseQuestion(){
+  const q=(ui.question.value||"").trim().toLowerCase();
+
+  if(!q){
+   empty(ui.answer,"Напиши въпрос, например: „Направи анализ на продуктовите групи“.");
+   return;
+  }
+
+  const headerIndex=name=>state.headers.findIndex(h=>safeText(h).trim().toLowerCase()===name.toLowerCase());
+  const productColumns={
+   code:headerIndex("ProductFamilyCode"),
+   name:headerIndex("ProductFamily"),
+   turnover:headerIndex("TO YTD"),
+   turnoverPY:headerIndex("TO YTD PY"),
+   turnoverDev:headerIndex("Dev TO"),
+   turnoverPct:headerIndex("Dev TO%"),
+   quantity:headerIndex("QTY YTD"),
+   quantityPY:headerIndex("QTY YTD PY"),
+   quantityPct:headerIndex("Dev QTY%"),
+   customers:headerIndex("Diff Cust YTD"),
+   customersPY:headerIndex("Diff Cust YTD PY"),
+   customersDev:headerIndex("Dev Cust"),
+   customersPct:headerIndex("Dev Cust%"),
+   gp:headerIndex("GP(PFEP) YTD"),
+   gpPY:headerIndex("GP(PFEP) YTD PY"),
+   gpDev:headerIndex("Dev GP"),
+   gpPct:headerIndex("GP(PFEP)% YTD")
+  };
+
+  const isProductReport=productColumns.name>=0&&productColumns.turnover>=0&&productColumns.turnoverPY>=0&&productColumns.gp>=0&&productColumns.gpPY>=0;
+
+  if(isProductReport){
+   const get=(row,key)=>productColumns[key]>=0?numberValue(row[productColumns[key]]):null;
+   const groups=state.dataRows.map(row=>{
+    const code=safeText(row[productColumns.code]).trim();
+    const name=safeText(row[productColumns.name]).trim();
+    return {
+     code,name,
+     turnover:get(row,"turnover"),
+     turnoverPY:get(row,"turnoverPY"),
+     turnoverDev:get(row,"turnoverDev"),
+     turnoverPct:get(row,"turnoverPct"),
+     quantity:get(row,"quantity"),
+     quantityPY:get(row,"quantityPY"),
+     quantityPct:get(row,"quantityPct"),
+     customers:get(row,"customers"),
+     customersPY:get(row,"customersPY"),
+     customersDev:get(row,"customersDev"),
+     customersPct:get(row,"customersPct"),
+     gp:get(row,"gp"),
+     gpPY:get(row,"gpPY"),
+     gpDev:get(row,"gpDev"),
+     gpPct:get(row,"gpPct")
+    };
+   }).filter(g=>g.name&&g.code.toUpperCase()!=="PFCODE"&&g.name.toLowerCase()!=="noproductfamily"&&g.turnover!==null);
+
+   if(!groups.length){
+    empty(ui.answer,"Открита е структура за продуктови групи, но няма валидни редове за анализ.");
+    return;
+   }
+
+   const sum=key=>groups.reduce((total,g)=>total+(Number.isFinite(g[key])?g[key]:0),0);
+   const totalTO=sum("turnover");
+   const totalTOPY=sum("turnoverPY");
+   const totalGP=sum("gp");
+   const totalGPPY=sum("gpPY");
+      const turnoverGrowth=totalTOPY!==0?totalTO/totalTOPY-1:null;
+   const gpGrowth=totalGPPY!==0?totalGP/totalGPPY-1:null;
+   const weightedGP=totalTO!==0?totalGP/totalTO:null;
+   const pct=v=>v===null||!Number.isFinite(v)?"—":(v*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
+   const value=v=>v===null||!Number.isFinite(v)?"—":fmt(v);
+   const growthOf=g=>g.turnoverPct!==null?g.turnoverPct:(g.turnoverPY?g.turnover/g.turnoverPY-1:null);
+   const gpMargin=g=>g.gpPct!==null?g.gpPct:(g.turnover?g.gp/g.turnover:null);
+   const turnoverChange=g=>g.turnoverDev!==null?g.turnoverDev:g.turnover-(g.turnoverPY||0);
+   const quantityGrowthOf=g=>g.quantityPct!==null?g.quantityPct:(g.quantity!==null&&g.quantityPY!==null&&g.quantityPY!==0?g.quantity/g.quantityPY-1:null);
+   const quantityChange=g=>g.quantity!==null&&g.quantityPY!==null?g.quantity-g.quantityPY:null;
+   const quantityRanked=groups.filter(g=>quantityGrowthOf(g)!==null).sort((a,b)=>quantityGrowthOf(b)-quantityGrowthOf(a));
+   const quantityGrowing=quantityRanked.filter(g=>quantityGrowthOf(g)>0);
+   const quantityDeclining=quantityRanked.filter(g=>quantityGrowthOf(g)<0).sort((a,b)=>quantityGrowthOf(a)-quantityGrowthOf(b));
+   const ranked=[...groups].sort((a,b)=>(b.turnover||0)-(a.turnover||0));
+   const byGP=[...groups].sort((a,b)=>(b.gp||0)-(a.gp||0));
+   const declining=groups.filter(g=>turnoverChange(g)<0).sort((a,b)=>turnoverChange(a)-turnoverChange(b));
+   const growing=groups.filter(g=>turnoverChange(g)>0).sort((a,b)=>turnoverChange(b)-turnoverChange(a));
+   const lowMargin=[...groups].filter(g=>gpMargin(g)!==null).sort((a,b)=>gpMargin(a)-gpMargin(b));
+   const topFiveShare=totalTO?ranked.slice(0,5).reduce((a,g)=>a+g.turnover,0)/totalTO:null;
+
+   const result=el("div","wurth-answer-card");
+   result.append(el("div","wurth-answer-title","PRODUCT GROUP INTELLIGENCE · "+groups.length+" продуктови групи"));
+
+   const facts=el("div","wurth-answer-facts");
+    const metrics=[
+  ["Оборот YTD",value(totalTO)],
+  ["Оборот предходна година",value(totalTOPY)],
+  ["Ръст на оборота",pct(turnoverGrowth)],
+  ["Брутна печалба YTD",value(totalGP)],
+  ["Претеглен GP%",pct(weightedGP)],
+  ["Ръст на GP",pct(gpGrowth)]
+ ];
+   metrics.forEach(([label,val])=>{
+    const item=el("div","wurth-answer-fact");
+    item.append(el("span","wurth-kpi-label",label),el("strong","wurth-kpi-value",val));
+    facts.append(item);
+   });
+   result.append(facts);
+
+   const addSection=(title,items,formatter)=>{
+    if(!items.length)return;
+    result.append(el("div","wurth-subheading",title));
+    const list=el("div","wurth-metric-list");
+    items.slice(0,5).forEach(g=>{
+     const line=el("div","wurth-metric-row");
+     const label=el("span","wurth-metric-name",g.name);
+     const detail=el("strong","wurth-metric-value",formatter(g));
+     line.append(label,detail);
+     list.append(line);
+    });
+    result.append(list);
+   };
+
+   if(/топ|класац|най-голям оборот|водещ/.test(q)){
+    addSection("Водещи групи по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
+   }else if(/печал|gp\b|брутн/.test(q)){
+    addSection("Водещи групи по брутна печалба",byGP,g=>value(g.gp)+" · GP "+pct(gpMargin(g)));
+    addSection("Групи с най-нисък GP%",lowMargin,g=>pct(gpMargin(g))+" · оборот "+value(g.turnover));
+   }else if(/спад|намал|проблем|риск|отрицател/.test(q)){
+    addSection("Групи с най-голям спад на оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+      }else if(/клиент/.test(q)){
+    const customerDeclines=groups.filter(g=>g.customersDev!==null&&g.customersDev<0).sort((a,b)=>a.customersDev-b.customersDev);
+    const customerGrowth=groups.filter(g=>g.customersDev!==null&&g.customersDev>0).sort((a,b)=>b.customersDev-a.customersDev);
+    addSection("Най-голям спад на активни клиенти",customerDeclines,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+    addSection("Най-голям ръст на активни клиенти",customerGrowth,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+   }else if(/колич|quantity|qty|брой продукти|брой артикули/.test(q)){
+    addSection("Топ 5 групи по ръст на количествата",quantityGrowing.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
+    addSection("Топ 5 групи по спад на количествата",quantityDeclining.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
+   }else{
+    addSection("Топ 5 по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
+    addSection("Най-голям отрицателен принос към оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+    addSection("Най-голям положителен принос към оборота",growing,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+   }
+
+   const positiveCount=groups.filter(g=>turnoverChange(g)>0).length;
+   const negativeCount=groups.filter(g=>turnoverChange(g)<0).length;
+   const notes=el("div","wurth-answer-note");
+   const noteLines=[
+    "ФАКТИ: "+positiveCount+" групи са с положителна промяна на оборота, а "+negativeCount+" са със спад.",
+    "КОНЦЕНТРАЦИЯ: топ 5 групи формират "+pct(topFiveShare)+" от общия оборот.",
+    "МЕТОДОЛОГИЯ: общият ръст е изчислен от сумарния оборот YTD спрямо сумарния оборот YTD PY; GP% е претеглен като общ GP / общ оборот.",
+    "ОГРАНИЧЕНИЕ: броят активни клиенти не се сумира между групите, защото един клиент може да присъства в повече от една група. Техническият ред PFCODE / NoProductFamily е изключен."
+   ];
+   noteLines.forEach(line=>notes.append(el("p","",line)));
+   result.append(notes);
+
+   ui.answer.replaceChildren(result);
+   return;
+  }
+
+  if(/колко реда|брой редове|записа|клиента общо/.test(q)){
+   empty(ui.answer,"В таблицата има "+state.dataRows.length+" реда с данни.");
+   return;
+  }
+
+  const cols=numericColumns();
+  const terms=[
+   {re:/оборот|продаж|sales|turnover/,keys:/оборот|продаж|sales|turnover|revenue/i},
+   {re:/печал|брут|gross profit|gp/,keys:/печал|брут|gross profit|\bgp\b/i},
+   {re:/марж|margin/,keys:/марж|margin/i},
+   {re:/колич|брой|quantity/,keys:/колич|брой|quantity|qty/i}
+  ];
+  let col=null;
+  for(const term of terms){
+   if(term.re.test(q)){
+    col=cols.find(c=>term.keys.test(c.name));
+    if(col)break;
+   }
+  }
+  if(!col)col=cols.find(c=>q.includes(c.name.toLowerCase()));
+  if(!col){
+   empty(ui.answer,"Не успях да определя коя числова колона трябва да анализирам. Провери имената на колоните или задай въпрос с точното име на колоната.");
+   return;
+  }
+
+  const values=col.values;
+  const sum=values.reduce((a,b)=>a+b,0);
+  const avg=sum/values.length;
+  const min=Math.min(...values);
+  const max=Math.max(...values);
+  const result=el("div","wurth-answer-card");
+  result.append(el("div","wurth-answer-title","Локален анализ · "+col.name));
+  const facts=el("div","wurth-answer-facts");
+  [["Обща стойност",fmt(sum)],["Средно",fmt(avg)],["Минимум",fmt(min)],["Максимум",fmt(max)],["Числови записа",fmt(values.length)]].forEach(([k,v])=>{
+   const item=el("div","wurth-answer-fact");
+   item.append(el("span","wurth-kpi-label",k),el("strong","wurth-kpi-value",v));
+   facts.append(item);
+  });
+  result.append(facts,el("p","wurth-answer-note","Изчислено локално от колоната „"+col.name+"“. Това не е AI заключение и не включва групиране по клиенти или продуктови категории."));
+  ui.answer.replaceChildren(result);
+ }
+
+ function reset(){
+  state.fileName="";
+  state.workbook=[];
+  state.sheetName="";
+  state.rows=[];
+  state.headers=[];
+  state.dataRows=[];
+
+  ui.file.value="";
+  ui.sheet.replaceChildren(el("option","","Избери лист"));
+  ui.sheet.disabled=true;
+  ui.details.textContent="Няма зареден файл.";
+
+  empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
+  empty(ui.preview,"Прегледът на таблицата ще се появи тук.");
+  empty(ui.answer,"Тук ще се показват резултатите от локалния анализ.");
+
+  setStatus("Очаква се файл.");
+ }
+
+ ui.file.addEventListener("change",async()=>{
+  const file=ui.file.files?.[0];
+  if(!file)return;
+
+  reset();
+  state.fileName=file.name;
+  setStatus("Прочитане на файла…");
+
+  try{
+   const ext=file.name.toLowerCase().split(".").pop();
+
+   if(ext==="xlsx"){
+    state.workbook=await parseXlsx(file);
+   }else if(ext==="csv"||ext==="tsv"){
+    const text=(await file.text()).replace(/^\uFEFF/,"");
+    const delimiter=ext==="tsv"?"\t":detectDelimiter(text);
+    state.workbook=[{name:"Данни",rows:parseCsv(text,delimiter)}];
+   }else{
+    throw new Error("Поддържат се .xlsx, .csv и .tsv. Старият .xls формат не се поддържа в тази версия.");
+   }
+
+   ui.sheet.replaceChildren();
+   state.workbook.forEach(s=>ui.sheet.append(el("option","",s.name)));
+   ui.sheet.disabled=state.workbook.length<2;
+   loadSheet(state.workbook[0].name);
+
+  }catch(error){
+   reset();
+   setStatus(error.message||"Възникна грешка при прочитане на файла.","error");
+  }
+ });
+
+ ui.sheet.addEventListener("change",()=>loadSheet(ui.sheet.value));
+ ui.ask.addEventListener("click",parseQuestion);
+
+ ui.question.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+   e.preventDefault();
+   parseQuestion();
+  }
+ });
+
+ ui.clear.addEventListener("click",reset);
+
+ reset();
+})();
