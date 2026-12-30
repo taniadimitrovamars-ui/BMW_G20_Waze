@@ -371,17 +371,19 @@
    const totalTOPY=sum("turnoverPY");
    const totalGP=sum("gp");
    const totalGPPY=sum("gpPY");
-   const totalQTY=sum("quantity");
-   const totalQTYPY=sum("quantityPY");
-   const turnoverGrowth=totalTOPY!==0?totalTO/totalTOPY-1:null;
+      const turnoverGrowth=totalTOPY!==0?totalTO/totalTOPY-1:null;
    const gpGrowth=totalGPPY!==0?totalGP/totalGPPY-1:null;
-   const qtyGrowth=totalQTYPY!==0?totalQTY/totalQTYPY-1:null;
    const weightedGP=totalTO!==0?totalGP/totalTO:null;
    const pct=v=>v===null||!Number.isFinite(v)?"—":(v*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
    const value=v=>v===null||!Number.isFinite(v)?"—":fmt(v);
    const growthOf=g=>g.turnoverPct!==null?g.turnoverPct:(g.turnoverPY?g.turnover/g.turnoverPY-1:null);
    const gpMargin=g=>g.gpPct!==null?g.gpPct:(g.turnover?g.gp/g.turnover:null);
    const turnoverChange=g=>g.turnoverDev!==null?g.turnoverDev:g.turnover-(g.turnoverPY||0);
+   const quantityGrowthOf=g=>g.quantityPct!==null?g.quantityPct:(g.quantity!==null&&g.quantityPY!==null&&g.quantityPY!==0?g.quantity/g.quantityPY-1:null);
+   const quantityChange=g=>g.quantity!==null&&g.quantityPY!==null?g.quantity-g.quantityPY:null;
+   const quantityRanked=groups.filter(g=>quantityGrowthOf(g)!==null).sort((a,b)=>quantityGrowthOf(b)-quantityGrowthOf(a));
+   const quantityGrowing=quantityRanked.filter(g=>quantityGrowthOf(g)>0);
+   const quantityDeclining=quantityRanked.filter(g=>quantityGrowthOf(g)<0).sort((a,b)=>quantityGrowthOf(a)-quantityGrowthOf(b));
    const ranked=[...groups].sort((a,b)=>(b.turnover||0)-(a.turnover||0));
    const byGP=[...groups].sort((a,b)=>(b.gp||0)-(a.gp||0));
    const declining=groups.filter(g=>turnoverChange(g)<0).sort((a,b)=>turnoverChange(a)-turnoverChange(b));
@@ -430,11 +432,14 @@
     addSection("Групи с най-нисък GP%",lowMargin,g=>pct(gpMargin(g))+" · оборот "+value(g.turnover));
    }else if(/спад|намал|проблем|риск|отрицател/.test(q)){
     addSection("Групи с най-голям спад на оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
-   }else if(/клиент/.test(q)){
+      }else if(/клиент/.test(q)){
     const customerDeclines=groups.filter(g=>g.customersDev!==null&&g.customersDev<0).sort((a,b)=>a.customersDev-b.customersDev);
     const customerGrowth=groups.filter(g=>g.customersDev!==null&&g.customersDev>0).sort((a,b)=>b.customersDev-a.customersDev);
     addSection("Най-голям спад на активни клиенти",customerDeclines,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
     addSection("Най-голям ръст на активни клиенти",customerGrowth,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+   }else if(/колич|quantity|qty|брой продукти|брой артикули/.test(q)){
+    addSection("Топ 5 групи по ръст на количествата",quantityGrowing.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
+    addSection("Топ 5 групи по спад на количествата",quantityDeclining.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
    }else{
     addSection("Топ 5 по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
     addSection("Най-голям отрицателен принос към оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
