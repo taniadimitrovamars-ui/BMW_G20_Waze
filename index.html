@@ -2342,6 +2342,285 @@ html[data-theme="light"] #screen-garage .stat{
   color:var(--accent);
   font-size:23px;
 }
+/* ---------- WÜRTH AI DESK ---------- */
+
+.wurth-hero{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+}
+
+.wurth-title{
+ font-size:16px;
+ font-weight:950;
+ letter-spacing:.3px;
+}
+
+.wurth-logo{
+ width:48px;
+ height:48px;
+ flex:0 0 48px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ border-radius:15px;
+ background:var(--accent-soft);
+ font-size:25px;
+}
+
+.wurth-security{
+ display:flex;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:7px;
+ margin-top:16px;
+ padding:9px 10px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ color:var(--good);
+ font-size:9px;
+ font-weight:900;
+ letter-spacing:.5px;
+}
+
+.wurth-section-heading{
+ font-size:15px;
+ font-weight:900;
+ margin:4px 0 7px;
+}
+
+.wurth-upload{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ margin:16px 0 12px;
+ padding:22px 12px;
+ border:1px dashed var(--accent);
+ border-radius:16px;
+ background:var(--accent-soft);
+ text-align:center;
+ cursor:pointer;
+}
+
+.wurth-upload-icon{font-size:30px}
+.wurth-upload-title{font-size:14px;font-weight:900}
+.wurth-upload-desc{font-size:10px;color:var(--muted)}
+
+.wurth-upload input{
+ width:100%;
+ max-width:230px;
+ font-size:11px;
+ color:var(--text);
+}
+
+.wurth-status{
+ margin:10px 0;
+ padding:10px;
+ border-radius:10px;
+ background:var(--surface-2);
+ border:1px solid var(--border);
+ color:var(--muted);
+ font-size:11px;
+ line-height:1.5;
+}
+
+.wurth-status[data-tone="good"]{color:var(--good)}
+.wurth-status[data-tone="error"]{color:var(--danger)}
+
+.wurth-field{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+ margin:12px 0;
+}
+
+.wurth-field label{
+ font-size:11px;
+ color:var(--muted);
+ font-weight:800;
+}
+
+.wurth-field select,
+.wurth-question-row input{
+ width:100%;
+ min-width:0;
+ padding:11px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:var(--surface-2);
+ color:var(--text);
+ font-size:12px;
+}
+
+.wurth-field select:disabled{opacity:.55}
+
+.wurth-empty{
+ padding:16px 10px;
+ color:var(--muted);
+ font-size:11px;
+ line-height:1.6;
+ text-align:center;
+}
+
+.wurth-kpi-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:7px;
+ margin:13px 0;
+}
+
+.wurth-kpi{
+ min-width:0;
+ padding:10px 7px;
+ border:1px solid var(--border);
+ border-radius:12px;
+ background:var(--surface-2);
+}
+
+.wurth-kpi-label{
+ display:block;
+ color:var(--muted);
+ font-size:9px;
+ line-height:1.4;
+}
+
+.wurth-kpi-value{
+ display:block;
+ margin-top:5px;
+ font-size:13px;
+ font-weight:950;
+ overflow-wrap:anywhere;
+}
+
+.wurth-subheading{
+ margin:15px 0 8px;
+ font-size:11px;
+ font-weight:900;
+}
+
+.wurth-metric-list{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+
+.wurth-metric-row{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:9px;
+ border-radius:10px;
+ background:var(--surface-2);
+}
+
+.wurth-metric-name{
+ min-width:0;
+ font-size:11px;
+ overflow-wrap:anywhere;
+}
+
+.wurth-metric-value{
+ font-size:12px;
+ font-weight:900;
+ white-space:nowrap;
+}
+
+.wurth-table-wrap{
+ width:100%;
+ overflow-x:auto;
+ margin-top:12px;
+ border:1px solid var(--border);
+ border-radius:11px;
+}
+
+.wurth-data-table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:10px;
+ white-space:nowrap;
+}
+
+.wurth-data-table th,
+.wurth-data-table td{
+ padding:9px;
+ border-bottom:1px solid var(--border);
+ text-align:left;
+}
+
+.wurth-data-table th{
+ background:var(--surface-2);
+ color:var(--accent);
+ font-weight:900;
+}
+
+.wurth-data-table td{color:var(--text)}
+
+.wurth-question-row{
+ display:flex;
+ gap:7px;
+ margin:13px 0;
+}
+
+.wurth-question-row button,
+.wurth-secondary-btn{
+ flex:0 0 auto;
+ padding:10px 13px;
+ border:1px solid var(--accent);
+ border-radius:11px;
+ background:var(--accent);
+ color:#fff;
+ font-size:11px;
+ font-weight:900;
+}
+
+.wurth-secondary-btn{
+ width:100%;
+ margin-top:12px;
+ background:var(--surface-2);
+ color:var(--text);
+ border-color:var(--border);
+}
+
+.wurth-answer-card{
+ padding:12px;
+ border:1px solid var(--border);
+ border-radius:13px;
+ background:var(--surface-2);
+}
+
+.wurth-answer-title{
+ font-size:12px;
+ font-weight:950;
+ margin-bottom:10px;
+}
+
+.wurth-answer-facts{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:7px;
+}
+
+.wurth-answer-fact{
+ padding:9px;
+ border-radius:9px;
+ background:var(--surface);
+}
+
+.wurth-answer-note{
+ margin:12px 0 0;
+ color:var(--muted);
+ font-size:10px;
+ line-height:1.6;
+}
+
+@media(max-width:380px){
+ .wurth-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wurth-security{font-size:8px}
+}
 </style>
 </head>
 
@@ -2611,28 +2890,115 @@ html[data-theme="light"] #screen-garage .stat{
    </button>
   </section>
 
-  <section class="screen" id="screen-wurth">
+    <section class="screen" id="screen-wurth">
    <div class="app-return-row">
     <button class="app-return-btn" id="backFromWurth" type="button">← Към APP</button>
    </div>
 
    <div class="panel" style="margin-top:6px">
     <div class="section-title">WÜRTH AI DESK</div>
-    <div class="muted">SMART KAM ASSISTANT</div>
 
-    <div style="text-align:center;padding:30px 12px">
-     <div style="font-size:42px;margin-bottom:12px">🧠</div>
-     <div style="font-size:20px;font-weight:900;margin-bottom:8px">Твоят AI бизнес асистент</div>
-     <div class="muted">
-      Анализ на продажби, клиенти, продуктови групи,
-      цени и бонуси.
+    <div class="wurth-hero">
+     <div>
+      <div class="wurth-title">SMART BUSINESS INTELLIGENCE</div>
+      <div class="muted">Търговски анализи · KAM · AREA MANAGER</div>
      </div>
-     <div class="alert" style="margin-top:18px;text-align:left">
-      Работното пространство се подготвя.
-      Следващата стъпка е добавяне на Excel Intelligence
-      и AI функционалностите.
+     <div class="wurth-logo">🧠</div>
+    </div>
+
+    <div class="wurth-security">
+     <span>🔒 ЛОКАЛНА ОБРАБОТКА</span>
+     <span>EXCEL INTELLIGENCE 0.1</span>
+    </div>
+   </div>
+
+   <div class="panel">
+    <div class="section-title">01 · EXCEL INTELLIGENCE</div>
+
+    <div class="wurth-section-heading">Качи търговски отчет</div>
+    <div class="muted">
+     Избери Excel файл или CSV експорт. Данните се обработват локално в браузъра.
+    </div>
+
+    <label class="wurth-upload" for="wurthExcelFile">
+     <span class="wurth-upload-icon">📊</span>
+     <span class="wurth-upload-title">Избери Excel файл</span>
+     <span class="wurth-upload-desc">.xlsx · .csv · .tsv</span>
+     <input
+      id="wurthExcelFile"
+      type="file"
+      accept=".xlsx,.csv,.tsv"
+     >
+    </label>
+
+    <div id="wurthExcelStatus" class="wurth-status" aria-live="polite">
+     Очаква се файл.
+    </div>
+
+    <div class="wurth-field">
+     <label for="wurthSheetSelect">Работен лист</label>
+     <select id="wurthSheetSelect" disabled>
+      <option>Избери лист</option>
+     </select>
+    </div>
+
+    <div id="wurthFileDetails" class="muted">
+     Няма зареден файл.
+    </div>
+
+    <div id="wurthExcelSummary">
+     <div class="wurth-empty">
+      Качи Excel или CSV отчет, за да започне анализът.
      </div>
     </div>
+
+    <button id="wurthClearFile" class="wurth-secondary-btn" type="button">
+     Изчисти заредения файл
+    </button>
+   </div>
+
+   <div class="panel">
+    <div class="section-title">02 · DATA PREVIEW</div>
+    <div class="wurth-section-heading">Преглед на данните</div>
+    <div class="muted">
+     Показват се първите 12 реда от избрания работен лист.
+    </div>
+
+    <div id="wurthExcelPreview">
+     <div class="wurth-empty">
+      Прегледът на таблицата ще се появи тук.
+     </div>
+    </div>
+   </div>
+
+   <div class="panel">
+    <div class="section-title">03 · SMART ANALYSIS</div>
+    <div class="wurth-section-heading">Задай въпрос към отчета</div>
+
+    <div class="muted">
+     Например: „Какъв е общият оборот?“ или „Каква е средната стойност на продажбите?“
+    </div>
+
+    <div class="wurth-question-row">
+     <input
+      id="wurthQuestion"
+      type="text"
+      placeholder="Напиши въпрос..."
+      autocomplete="off"
+     >
+     <button id="wurthAskButton" type="button">Анализ</button>
+    </div>
+
+    <div id="wurthAnswer">
+     <div class="wurth-empty">
+      Тук ще се показват резултатите от локалния анализ.
+     </div>
+    </div>
+   </div>
+
+   <div class="alert">
+    <strong>Важно:</strong> Това е първа локална версия на Excel Intelligence.
+    AI анализът, групирането по клиенти, продуктовите групи и управленските препоръки ще бъдат добавени в следващите етапи.
    </div>
   </section>
 
@@ -6982,6 +7348,7 @@ renderMlogAll();
 <script src="./wallet.js"></script>
 <script src="./appointments.js"></script>
 <script src="./parking.js"></script>
+<script src="./wurth-ai.js"></script>
 
 <script type="module" src="./cloud-sync.js"></script>
 </body>
