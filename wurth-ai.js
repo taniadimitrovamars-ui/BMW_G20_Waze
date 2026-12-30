@@ -305,11 +305,155 @@
   showData();
  }
 
- function parseQuestion(){
+  function parseQuestion(){
   const q=(ui.question.value||"").trim().toLowerCase();
 
   if(!q){
-   empty(ui.answer,"Напиши въпрос, например: Какъв е общият оборот?");
+   empty(ui.answer,"Напиши въпрос, например: „Направи анализ на продуктовите групи“.");
+   return;
+  }
+
+  const headerIndex=name=>state.headers.findIndex(h=>safeText(h).trim().toLowerCase()===name.toLowerCase());
+  const productColumns={
+   code:headerIndex("ProductFamilyCode"),
+   name:headerIndex("ProductFamily"),
+   turnover:headerIndex("TO YTD"),
+   turnoverPY:headerIndex("TO YTD PY"),
+   turnoverDev:headerIndex("Dev TO"),
+   turnoverPct:headerIndex("Dev TO%"),
+   quantity:headerIndex("QTY YTD"),
+   quantityPY:headerIndex("QTY YTD PY"),
+   quantityPct:headerIndex("Dev QTY%"),
+   customers:headerIndex("Diff Cust YTD"),
+   customersPY:headerIndex("Diff Cust YTD PY"),
+   customersDev:headerIndex("Dev Cust"),
+   customersPct:headerIndex("Dev Cust%"),
+   gp:headerIndex("GP(PFEP) YTD"),
+   gpPY:headerIndex("GP(PFEP) YTD PY"),
+   gpDev:headerIndex("Dev GP"),
+   gpPct:headerIndex("GP(PFEP)% YTD")
+  };
+
+  const isProductReport=productColumns.name>=0&&productColumns.turnover>=0&&productColumns.turnoverPY>=0&&productColumns.gp>=0&&productColumns.gpPY>=0;
+
+  if(isProductReport){
+   const get=(row,key)=>productColumns[key]>=0?numberValue(row[productColumns[key]]):null;
+   const groups=state.dataRows.map(row=>{
+    const code=safeText(row[productColumns.code]).trim();
+    const name=safeText(row[productColumns.name]).trim();
+    return {
+     code,name,
+     turnover:get(row,"turnover"),
+     turnoverPY:get(row,"turnoverPY"),
+     turnoverDev:get(row,"turnoverDev"),
+     turnoverPct:get(row,"turnoverPct"),
+     quantity:get(row,"quantity"),
+     quantityPY:get(row,"quantityPY"),
+     quantityPct:get(row,"quantityPct"),
+     customers:get(row,"customers"),
+     customersPY:get(row,"customersPY"),
+     customersDev:get(row,"customersDev"),
+     customersPct:get(row,"customersPct"),
+     gp:get(row,"gp"),
+     gpPY:get(row,"gpPY"),
+     gpDev:get(row,"gpDev"),
+     gpPct:get(row,"gpPct")
+    };
+   }).filter(g=>g.name&&g.code.toUpperCase()!=="PFCODE"&&g.name.toLowerCase()!=="noproductfamily"&&g.turnover!==null);
+
+   if(!groups.length){
+    empty(ui.answer,"Открита е структура за продуктови групи, но няма валидни редове за анализ.");
+    return;
+   }
+
+   const sum=key=>groups.reduce((total,g)=>total+(Number.isFinite(g[key])?g[key]:0),0);
+   const totalTO=sum("turnover");
+   const totalTOPY=sum("turnoverPY");
+   const totalGP=sum("gp");
+   const totalGPPY=sum("gpPY");
+   const totalQTY=sum("quantity");
+   const totalQTYPY=sum("quantityPY");
+   const turnoverGrowth=totalTOPY!==0?totalTO/totalTOPY-1:null;
+   const gpGrowth=totalGPPY!==0?totalGP/totalGPPY-1:null;
+   const qtyGrowth=totalQTYPY!==0?totalQTY/totalQTYPY-1:null;
+   const weightedGP=totalTO!==0?totalGP/totalTO:null;
+   const pct=v=>v===null||!Number.isFinite(v)?"—":(v*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
+   const value=v=>v===null||!Number.isFinite(v)?"—":fmt(v);
+   const growthOf=g=>g.turnoverPct!==null?g.turnoverPct:(g.turnoverPY?g.turnover/g.turnoverPY-1:null);
+   const gpMargin=g=>g.gpPct!==null?g.gpPct:(g.turnover?g.gp/g.turnover:null);
+   const turnoverChange=g=>g.turnoverDev!==null?g.turnoverDev:g.turnover-(g.turnoverPY||0);
+   const ranked=[...groups].sort((a,b)=>(b.turnover||0)-(a.turnover||0));
+   const byGP=[...groups].sort((a,b)=>(b.gp||0)-(a.gp||0));
+   const declining=groups.filter(g=>turnoverChange(g)<0).sort((a,b)=>turnoverChange(a)-turnoverChange(b));
+   const growing=groups.filter(g=>turnoverChange(g)>0).sort((a,b)=>turnoverChange(b)-turnoverChange(a));
+   const lowMargin=[...groups].filter(g=>gpMargin(g)!==null).sort((a,b)=>gpMargin(a)-gpMargin(b));
+   const topFiveShare=totalTO?ranked.slice(0,5).reduce((a,g)=>a+g.turnover,0)/totalTO:null;
+
+   const result=el("div","wurth-answer-card");
+   result.append(el("div","wurth-answer-title","PRODUCT GROUP INTELLIGENCE · "+groups.length+" продуктови групи"));
+
+   const facts=el("div","wurth-answer-facts");
+   const metrics=[
+    ["Оборот YTD",value(totalTO)],
+    ["Оборот предходна година",value(totalTOPY)],
+    ["Ръст на оборота",pct(turnoverGrowth)],
+    ["Брутна печалба YTD",value(totalGP)],
+    ["Претеглен GP%",pct(weightedGP)],
+    ["Ръст на GP",pct(gpGrowth)],
+    ["Ръст на количествата",pct(qtyGrowth)]
+   ];
+   metrics.forEach(([label,val])=>{
+    const item=el("div","wurth-answer-fact");
+    item.append(el("span","wurth-kpi-label",label),el("strong","wurth-kpi-value",val));
+    facts.append(item);
+   });
+   result.append(facts);
+
+   const addSection=(title,items,formatter)=>{
+    if(!items.length)return;
+    result.append(el("div","wurth-subheading",title));
+    const list=el("div","wurth-metric-list");
+    items.slice(0,5).forEach(g=>{
+     const line=el("div","wurth-metric-row");
+     const label=el("span","wurth-metric-name",g.name);
+     const detail=el("strong","wurth-metric-value",formatter(g));
+     line.append(label,detail);
+     list.append(line);
+    });
+    result.append(list);
+   };
+
+   if(/топ|класац|най-голям оборот|водещ/.test(q)){
+    addSection("Водещи групи по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
+   }else if(/печал|gp\b|брутн/.test(q)){
+    addSection("Водещи групи по брутна печалба",byGP,g=>value(g.gp)+" · GP "+pct(gpMargin(g)));
+    addSection("Групи с най-нисък GP%",lowMargin,g=>pct(gpMargin(g))+" · оборот "+value(g.turnover));
+   }else if(/спад|намал|проблем|риск|отрицател/.test(q)){
+    addSection("Групи с най-голям спад на оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+   }else if(/клиент/.test(q)){
+    const customerDeclines=groups.filter(g=>g.customersDev!==null&&g.customersDev<0).sort((a,b)=>a.customersDev-b.customersDev);
+    const customerGrowth=groups.filter(g=>g.customersDev!==null&&g.customersDev>0).sort((a,b)=>b.customersDev-a.customersDev);
+    addSection("Най-голям спад на активни клиенти",customerDeclines,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+    addSection("Най-голям ръст на активни клиенти",customerGrowth,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+   }else{
+    addSection("Топ 5 по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
+    addSection("Най-голям отрицателен принос към оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+    addSection("Най-голям положителен принос към оборота",growing,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+   }
+
+   const positiveCount=groups.filter(g=>turnoverChange(g)>0).length;
+   const negativeCount=groups.filter(g=>turnoverChange(g)<0).length;
+   const notes=el("div","wurth-answer-note");
+   const noteLines=[
+    "ФАКТИ: "+positiveCount+" групи са с положителна промяна на оборота, а "+negativeCount+" са със спад.",
+    "КОНЦЕНТРАЦИЯ: топ 5 групи формират "+pct(topFiveShare)+" от общия оборот.",
+    "МЕТОДОЛОГИЯ: общият ръст е изчислен от сумарния оборот YTD спрямо сумарния оборот YTD PY; GP% е претеглен като общ GP / общ оборот.",
+    "ОГРАНИЧЕНИЕ: броят активни клиенти не се сумира между групите, защото един клиент може да присъства в повече от една група. Техническият ред PFCODE / NoProductFamily е изключен."
+   ];
+   noteLines.forEach(line=>notes.append(el("p","",line)));
+   result.append(notes);
+
+   ui.answer.replaceChildren(result);
    return;
   }
 
@@ -319,25 +463,20 @@
   }
 
   const cols=numericColumns();
-
   const terms=[
    {re:/оборот|продаж|sales|turnover/,keys:/оборот|продаж|sales|turnover|revenue/i},
    {re:/печал|брут|gross profit|gp/,keys:/печал|брут|gross profit|\bgp\b/i},
    {re:/марж|margin/,keys:/марж|margin/i},
    {re:/колич|брой|quantity/,keys:/колич|брой|quantity|qty/i}
   ];
-
   let col=null;
-
   for(const term of terms){
    if(term.re.test(q)){
     col=cols.find(c=>term.keys.test(c.name));
     if(col)break;
    }
   }
-
   if(!col)col=cols.find(c=>q.includes(c.name.toLowerCase()));
-
   if(!col){
    empty(ui.answer,"Не успях да определя коя числова колона трябва да анализирам. Провери имената на колоните или задай въпрос с точното име на колоната.");
    return;
@@ -348,23 +487,15 @@
   const avg=sum/values.length;
   const min=Math.min(...values);
   const max=Math.max(...values);
-
   const result=el("div","wurth-answer-card");
   result.append(el("div","wurth-answer-title","Локален анализ · "+col.name));
-
   const facts=el("div","wurth-answer-facts");
-
   [["Обща стойност",fmt(sum)],["Средно",fmt(avg)],["Минимум",fmt(min)],["Максимум",fmt(max)],["Числови записа",fmt(values.length)]].forEach(([k,v])=>{
    const item=el("div","wurth-answer-fact");
    item.append(el("span","wurth-kpi-label",k),el("strong","wurth-kpi-value",v));
    facts.append(item);
   });
-
-  result.append(
-   facts,
-   el("p","wurth-answer-note","Изчислено локално от колоната „"+col.name+"“. Това не е AI заключение и не включва групиране по клиенти или продуктови категории.")
-  );
-
+  result.append(facts,el("p","wurth-answer-note","Изчислено локално от колоната „"+col.name+"“. Това не е AI заключение и не включва групиране по клиенти или продуктови категории."));
   ui.answer.replaceChildren(result);
  }
 
