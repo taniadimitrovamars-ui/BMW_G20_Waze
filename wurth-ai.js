@@ -589,7 +589,7 @@
  ui.clear.addEventListener("click",reset);
  const npfButton=el("button","btn secondary small","NoProductFamily: изключен");
  npfButton.type="button";
- ui.answer.before(npfButton);
+ ui.summary.before(npfButton);
  npfButton.addEventListener("click",()=>{
   state.includeNoPF=!state.includeNoPF;
   npfButton.textContent="NoProductFamily: "+(state.includeNoPF?"включен":"изключен");
