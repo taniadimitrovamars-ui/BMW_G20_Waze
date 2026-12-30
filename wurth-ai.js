@@ -173,44 +173,49 @@
   return sheets;
  }
 
- function normalizeRows(rows){
+  function normalizeRows(rows){
   const source=rows.filter(r=>Array.isArray(r)&&r.some(v=>safeText(v).trim()!==""));
   if(!source.length)throw new Error("Файлът не съдържа таблица с данни.");
 
-  let headerIndex=0;
-  let best=-1;
+  const textCounts=source.slice(0,12).map(r=>r.filter(v=>safeText(v).trim()!==""&&numberValue(v)===null).length);
+  const best=Math.max(...textCounts);
+  const headerIndex=Math.max(0,textCounts.findIndex(c=>c>=best*0.7));
 
-  source.slice(0,12).forEach((r,i)=>{
-   const count=r.filter(v=>safeText(v).trim()!=="").length;
-   if(count>best){best=count;headerIndex=i;}
-  });
-
-  const headers=(source[headerIndex]||[]).map((v,i)=>safeText(v).trim()||("Колона "+(i+1)));
+  const headers=Array.from(source[headerIndex],(v,i)=>safeText(v).trim()||("Колона "+(i+1)));
   const width=Math.max(headers.length,...source.map(r=>r.length));
 
   while(headers.length<width)headers.push("Колона "+(headers.length+1));
 
-  const dataRows=source.slice(headerIndex+1)
-   .filter(r=>r.some(v=>safeText(v).trim()!==""))
+  const totalLabel=/^(общо|общ сбор|всичко|(grand |sub)?total|overall result|result)\s*:?$|\s(total|общо)$/i;
+  const allRows=source.slice(headerIndex+1)
+   .filter(r=>r.some(v=>safeText(v).trim()!==""));
+  const dataRows=allRows
+   .filter(r=>!r.slice(0,3).some(v=>totalLabel.test(safeText(v).trim())))
    .map(r=>headers.map((_,i)=>r[i]??""));
 
-  return {headers,dataRows,headerIndex};
+  return {headers,dataRows,headerIndex,skippedTotals:allRows.length-dataRows.length};
  }
 
- function numberValue(value){
+  function numberValue(value){
   if(typeof value==="number"&&Number.isFinite(value))return value;
-  let s=safeText(value).trim().replace(/[\s\u00a0€$£%]/g,"");
+  const raw=safeText(value).trim();
+  let s=raw.replace(/[\s\u00a0€$£%]/g,"");
   if(!s)return null;
 
   if(s.includes(",")&&s.includes(".")){
    if(s.lastIndexOf(",")>s.lastIndexOf("."))s=s.replace(/\./g,"").replace(",",".");
    else s=s.replace(/,/g,"");
-  }else if(s.includes(",")){
+  }else if(s.indexOf(",")!==s.lastIndexOf(",")){
+   s=s.replace(/,/g,"");
+  }else if(s.indexOf(".")!==s.lastIndexOf(".")){
+   s=s.replace(/\./g,"");
+  }else{
    s=s.replace(",",".");
   }
 
   const n=Number(s);
-  return Number.isFinite(n)?n:null;
+  if(!Number.isFinite(n))return null;
+  return raw.endsWith("%")?n/100:n;
  }
 
  const fmt=n=>Number(n).toLocaleString("bg-BG",{maximumFractionDigits:2});
@@ -219,7 +224,7 @@
   return state.headers.map((name,index)=>{
    const values=state.dataRows.map(r=>numberValue(r[index])).filter(v=>v!==null);
    const nonEmpty=state.dataRows.filter(r=>safeText(r[index]).trim()!=="").length;
-   const excluded=/(^|\b)(id|код|телефон|поща|zip|eik|булстат)(\b|$)/i.test(name);
+      const excluded=/(^|[^a-zа-я0-9])(id|код|номер|№|телефон|поща|zip|eik|булстат|артикул|дата|date)($|[^a-zа-я0-9])|code$|%|^(год|година|месец|year|month)$/i.test(name);
    return {name,index,values,nonEmpty,excluded};
   }).filter(c=>!c.excluded&&c.values.length>=Math.max(2,Math.ceil(state.dataRows.length*.35)));
  }
@@ -293,7 +298,7 @@
   renderSummary();
   renderPreview();
   empty(ui.answer,"Задай въпрос за данните. Анализът в тази версия се изпълнява локално в браузъра.");
-  setStatus("Файлът е прочетен успешно. Данните остават на това устройство.","good");
+    setStatus("Файлът е прочетен успешно. Пропуснати редове „Общо“: "+state.skippedTotals+". Данните остават на това устройство.","good");
  }
 
  function loadSheet(name){
@@ -301,8 +306,18 @@
   if(!sheet)return;
   state.sheetName=sheet.name;
   state.rows=sheet.rows;
-  Object.assign(state,normalizeRows(sheet.rows));
-  showData();
+  try{
+   Object.assign(state,normalizeRows(sheet.rows));
+   showData();
+  }catch(error){
+   state.headers=[];
+   state.dataRows=[];
+   empty(ui.summary,error.message);
+   empty(ui.preview,error.message);
+   empty(ui.answer,error.message);
+   ui.details.textContent=state.fileName+" · "+sheet.name;
+   setStatus(error.message,"error");
+  }
  }
 
   function parseQuestion(){
@@ -424,7 +439,7 @@
     result.append(list);
    };
 
-   if(/топ|класац|най-голям оборот|водещ/.test(q)){
+      if(/топ|класац|най-голям оборот|водещ/.test(q)&&!/печал|gp|брутн|спад|намал|риск|отрицател|клиент|колич|quantity|qty/.test(q)){
     addSection("Водещи групи по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
    }else if(/печал|gp\b|брутн/.test(q)){
     addSection("Водещи групи по брутна печалба",byGP,g=>value(g.gp)+" · GP "+pct(gpMargin(g)));
@@ -537,7 +552,10 @@
    if(ext==="xlsx"){
     state.workbook=await parseXlsx(file);
    }else if(ext==="csv"||ext==="tsv"){
-    const text=(await file.text()).replace(/^\uFEFF/,"");
+        const buffer=await file.arrayBuffer();
+    let text;
+    try{text=new TextDecoder("utf-8",{fatal:true}).decode(buffer);}
+    catch{text=new TextDecoder("windows-1251").decode(buffer);}
     const delimiter=ext==="tsv"?"\t":detectDelimiter(text);
     state.workbook=[{name:"Данни",rows:parseCsv(text,delimiter)}];
    }else{
