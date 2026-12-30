@@ -395,15 +395,14 @@
    result.append(el("div","wurth-answer-title","PRODUCT GROUP INTELLIGENCE · "+groups.length+" продуктови групи"));
 
    const facts=el("div","wurth-answer-facts");
-   const metrics=[
-    ["Оборот YTD",value(totalTO)],
-    ["Оборот предходна година",value(totalTOPY)],
-    ["Ръст на оборота",pct(turnoverGrowth)],
-    ["Брутна печалба YTD",value(totalGP)],
-    ["Претеглен GP%",pct(weightedGP)],
-    ["Ръст на GP",pct(gpGrowth)],
-    ["Ръст на количествата",pct(qtyGrowth)]
-   ];
+    const metrics=[
+  ["Оборот YTD",value(totalTO)],
+  ["Оборот предходна година",value(totalTOPY)],
+  ["Ръст на оборота",pct(turnoverGrowth)],
+  ["Брутна печалба YTD",value(totalGP)],
+  ["Претеглен GP%",pct(weightedGP)],
+  ["Ръст на GP",pct(gpGrowth)]
+ ];
    metrics.forEach(([label,val])=>{
     const item=el("div","wurth-answer-fact");
     item.append(el("span","wurth-kpi-label",label),el("strong","wurth-kpi-value",val));
