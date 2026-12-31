@@ -1017,5 +1017,45 @@ if(/колко реда|брой редове|записа|клиента общ
   if(ui.answer.querySelector(".wurth-answer-card"))parseQuestion();
  });
 
- reset();
+   // WÜRTH AI HANDOFF · DATA BRIDGE 1.0
+  window.wurthAIGetHandoffData = function(){
+    if(!state.fileName || !state.headers.length || !state.dataRows.length){
+      return {
+        ok:false,
+        message:"Няма зареден Excel отчет с данни."
+      };
+    }
+
+    const rows=countedRows();
+
+    const payload={
+      source:"WÜRTH AI DESK · EXCEL INTELLIGENCE",
+      fileName:state.fileName,
+      sheetName:state.sheetName,
+      rowCount:rows.length,
+      columnCount:state.headers.length,
+      headers:[...state.headers],
+      rows:rows.map(row=>
+        state.headers.map((_,i)=>safeText(row[i]))
+      ),
+      noProductFamilyIncluded:!!state.includeNoPF,
+      exportedAt:new Date().toISOString()
+    };
+
+    const serialized=JSON.stringify(payload);
+
+    if(serialized.length>100000){
+      return {
+        ok:false,
+        message:"Отчетът е твърде голям за сигурно предаване. Използвай по-малък или филтриран отчет."
+      };
+    }
+
+    return {
+      ok:true,
+      payload,
+      charCount:serialized.length
+    };
+  };
+reset();
 })();
