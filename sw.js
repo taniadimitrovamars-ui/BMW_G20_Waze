@@ -7,7 +7,7 @@
 ========================================== */
 
 const CACHE_PREFIX = "m-garage-pro-";
-const CACHE_NAME = CACHE_PREFIX + "v8";
+const CACHE_NAME = CACHE_PREFIX + "v9";
 
 const CORE_ASSETS = [
   "./",
@@ -21,6 +21,8 @@ const OPTIONAL_ASSETS = [
   "./wallet.js",
   "./appointments.js",
   "./parking.js",
+  "./wurth-ai.js",
+  "./wurth-dashboard.js",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
