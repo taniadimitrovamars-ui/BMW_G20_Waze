@@ -1,5 +1,111 @@
 "use strict";
 
+window.wurthFocus=function(groups,avgGp){
+ const KEY="wurth_focus_v1",MAX=10;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const money=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
+ const signed=v=>(v>0?"+":"")+money(v);
+ const gpPct=g=>g.to?g.gp/g.to:0;
+ const signals=g=>[
+  g.diff<0?"спад "+money(g.diff):"",
+  g.cust<0?g.cust+" клиента":"",
+  g.to>0&&gpPct(g)<avgGp*0.8?"нисък GP%":""
+ ].filter(Boolean);
+ const facts=g=>money(g.to)+" · "+signed(g.diff)+" · GP "+(gpPct(g)*100).toFixed(1)+"% · клиенти "+(g.cust>0?"+":"")+g.cust;
+
+ let list=[];
+ try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))list=saved;}catch{}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list));}catch{}};
+
+ const box=el("div");
+ const button=(text,action)=>{
+  const b=el("button","btn secondary small",text);
+  b.type="button";
+  b.addEventListener("click",action);
+  return b;
+ };
+ const card=(title,sub)=>{
+  const c=el("div","wurth-metric-row");
+  c.style.display="block";
+  const s=el("div","wurth-kpi-label",sub);
+  s.style.margin="4px 0 6px";
+  c.append(el("div","wurth-metric-name",title),s);
+  return c;
+ };
+ const add=name=>{
+  if(!name||list.some(f=>f.name===name))return;
+  if(list.length>=MAX){alert("Вече има "+MAX+" фокус групи. Премахни някоя.");return;}
+  list.push({name,pct:""});
+  save();draw();
+ };
+ const target=(g,pct)=>{
+  const n=Number(String(pct).replace(",","."));
+  return String(pct).trim()&&Number.isFinite(n)?g.to*(1+n/100):null;
+ };
+ const goalText=(g,pct)=>{
+  const t=target(g,pct);
+  return t===null?"Въведи % ръст, за да видиш целта":"Цел: "+money(t)+" · нужни още "+money(t-g.to);
+ };
+
+ const draw=()=>{
+  box.replaceChildren(el("div","wurth-subheading","Фокус групи 2027 · "+list.length+"/"+MAX));
+
+  const select=el("select");
+  select.append(el("option","","＋ Добави група..."));
+  groups.map(g=>g.name).sort((a,b)=>a.localeCompare(b,"bg")).forEach(name=>{
+   const o=el("option","",name);o.value=name;select.append(o);
+  });
+  select.addEventListener("change",()=>add(select.value));
+  box.append(select);
+
+  const focus=el("div","wurth-metric-list");
+  focus.style.marginTop="8px";
+  list.forEach((f,i)=>{
+   const g=groups.find(x=>x.name===f.name);
+   const c=card(f.name,g?facts(g):"Няма я в този отчет");
+   if(g){
+    const input=el("input");
+    input.type="text";input.inputMode="decimal";
+    input.placeholder="Ръст %";input.value=f.pct;
+    const goal=el("div","wurth-kpi-value",goalText(g,f.pct));
+    input.addEventListener("input",()=>{f.pct=input.value;save();goal.textContent=goalText(g,f.pct);});
+    c.append(input,goal);
+   }
+   c.append(button("Премахни",()=>{list.splice(i,1);save();draw();}));
+   focus.append(c);
+  });
+  box.append(focus);
+
+  if(list.length){
+   const copy=button("Копирай фокус списъка",async()=>{
+    const text=["Фокус групи 2027"].concat(list.map((f,i)=>{
+     const g=groups.find(x=>x.name===f.name);
+     return (i+1)+". "+f.name+(g?" | "+facts(g)+(target(g,f.pct)===null?"":" | "+goalText(g,f.pct)):"");
+    })).join("\n");
+    try{await navigator.clipboard.writeText(text);copy.textContent="✓ Копирано";}
+    catch{copy.textContent="Неуспешно копиране";}
+   });
+   copy.style.marginTop="8px";
+   box.append(copy);
+  }
+
+  const priority=groups.filter(g=>(g.diff<0||g.cust<=-10)&&!list.some(f=>f.name===g.name))
+   .sort((a,b)=>b.to-a.to).slice(0,8);
+  if(priority.length){
+   box.append(el("div","wurth-subheading","Приоритети · спад или −10 и повече клиенти"));
+   const wrap=el("div","wurth-metric-list");
+   priority.forEach(g=>{
+    const c=card(g.name,money(g.to)+" · "+signals(g).join(" · "));
+    c.append(button("＋ Фокус",()=>add(g.name)));
+    wrap.append(c);
+   });
+   box.append(wrap);
+  }
+ };
+ draw();
+ return box;
+};
+
 window.wurthDashboard=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
  const c={name:col("ProductFamily"),to:col("TO YTD"),py:col("TO YTD PY"),gp:col("GP(PFEP) YTD"),cust:col("Dev Cust")};
@@ -22,8 +128,9 @@ window.wurthDashboard=function(container,headers,rows){
   name:String(r[c.name]??"").trim(),
   to:num(r[c.to]),
   diff:num(r[c.to])-num(r[c.py]),
+  gp:num(r[c.gp]),
   cust:c.cust<0?0:num(r[c.cust])
- })).filter(g=>g.name&&g.name.toLowerCase()!=="noproductfamily");
+ })).filter(g=>g.name&&g.name!=="-"&&g.name.toLowerCase()!=="noproductfamily");
 
  const box=el("div");
 
@@ -61,6 +168,8 @@ window.wurthDashboard=function(container,headers,rows){
   });
   box.append(list);
  };
+
+ box.insertBefore(window.wurthFocus(groups,to?gp/to:0),kpis.nextSibling);
 
  const pick=(filter,sort,count)=>groups.filter(filter).sort(sort).slice(0,count);
 
