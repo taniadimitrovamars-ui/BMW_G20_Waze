@@ -551,7 +551,219 @@
    return;
   }
 
-  if(/колко реда|брой редове|записа|клиента общо/.test(q)){
+    const customerColumns={
+   id:headerIndex("CustomerId"),
+   name:headerIndex("CustomerName"),
+   to:headerIndex("TO YTD"),
+   toPY:headerIndex("TO YTD PY"),
+   gp:headerIndex("GP(PFEP) YTD"),
+   gpPY:headerIndex("GP(PFEP) YTD PY"),
+   qty:headerIndex("QTY YTD"),
+   qtyPY:headerIndex("QTY YTD PY"),
+   owner:headerIndex("SR_CustBelongTo_Code")
+  };
+  const isCustomerReport=customerColumns.id>=0&&customerColumns.name>=0&&customerColumns.to>=0&&customerColumns.toPY>=0&&customerColumns.gp>=0&&customerColumns.gpPY>=0;
+
+  if(isCustomerReport){
+   const byId=new Map();
+   state.dataRows.forEach(row=>{
+    const id=safeText(row[customerColumns.id]).trim();
+    if(!id)return;
+    let customer=byId.get(id);
+    if(!customer){
+     customer={
+      id,
+      name:safeText(row[customerColumns.name]).trim(),
+      owner:customerColumns.owner>=0?safeText(row[customerColumns.owner]).trim():"",
+      to:0,toPY:0,gp:0,gpPY:0,qty:0,qtyPY:0,sourceRows:0
+     };
+     byId.set(id,customer);
+    }
+    const num=key=>customerColumns[key]>=0?(numberValue(row[customerColumns[key]])||0):0;
+    customer.to+=num("to");
+    customer.toPY+=num("toPY");
+    customer.gp+=num("gp");
+    customer.gpPY+=num("gpPY");
+    customer.qty+=num("qty");
+    customer.qtyPY+=num("qtyPY");
+    customer.sourceRows++;
+   });
+
+   const customers=[...byId.values()].filter(c=>c.name&&c.name!=="-"&&c.id&&c.id!=="-");
+   const active=customers.filter(c=>c.to>0);
+   const activePY=customers.filter(c=>c.toPY>0);
+   const lost=customers.filter(c=>c.toPY>0&&c.to<=0).sort((a,b)=>a.to-b.to);
+   const currentOnly=customers.filter(c=>c.to>0&&c.toPY<=0).sort((a,b)=>b.to-a.to);
+   const total=key=>customers.reduce((sum,c)=>sum+c[key],0);
+   const totalTO=total("to");
+   const totalTOPY=total("toPY");
+   const totalGP=total("gp");
+   const totalGPPY=total("gpPY");
+   const turnoverGrowth=totalTOPY>0?totalTO/totalTOPY-1:null;
+   const gpGrowth=totalGPPY>0?totalGP/totalGPPY-1:null;
+   const money=v=>v===null||!Number.isFinite(v)?"—":fmt(v)+" €";
+   const signedMoney=v=>v===null||!Number.isFinite(v)?"—":(v>0?"+":"")+money(v);
+   const signedCount=v=>(v>0?"+":"")+fmt(v);
+   const pct=v=>v===null||!Number.isFinite(v)?"—":(v*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
+   const change=c=>c.to-c.toPY;
+   const growth=c=>c.toPY>0?c.to/c.toPY-1:null;
+   const margin=c=>c.to>0?c.gp/c.to:null;
+   const marginPY=c=>c.toPY>0?c.gpPY/c.toPY:null;
+   const ranked=[...active].sort((a,b)=>b.to-a.to);
+   const growing=customers.filter(c=>change(c)>0).sort((a,b)=>change(b)-change(a));
+   const declining=customers.filter(c=>change(c)<0).sort((a,b)=>change(a)-change(b));
+   const growthRanked=customers.filter(c=>growth(c)!==null&&change(c)>0).sort((a,b)=>growth(b)-growth(a));
+   const byGP=[...active].sort((a,b)=>b.gp-a.gp);
+   const lowMargin=[...active].filter(c=>margin(c)!==null).sort((a,b)=>margin(a)-margin(b));
+   const gpMarginDeclines=[...active].filter(c=>margin(c)!==null&&marginPY(c)!==null&&margin(c)<marginPY(c))
+    .sort((a,b)=>(margin(a)-marginPY(a))-(margin(b)-marginPY(b)));
+
+   const result=el("div","wurth-answer-card");
+   const addFacts=(title,items)=>{
+    result.append(el("div","wurth-subheading",title));
+    const facts=el("div","wurth-answer-facts");
+    items.forEach(([label,value])=>{
+     const item=el("div","wurth-answer-fact");
+     item.append(el("span","wurth-kpi-label",label),el("strong","wurth-kpi-value",value));
+     facts.append(item);
+    });
+    result.append(facts);
+   };
+   const addSection=(title,items,formatter,limit=5)=>{
+    if(!items.length){
+     result.append(el("p","wurth-answer-note","Няма записи за тази категория."));
+     return;
+    }
+    result.append(el("div","wurth-subheading",title));
+    const list=el("div","wurth-metric-list");
+    items.slice(0,limit).forEach(c=>{
+     const line=el("div","wurth-metric-row");
+     line.append(
+      el("span","wurth-metric-name",c.name+" · ID "+c.id),
+      el("strong","wurth-metric-value",formatter(c))
+     );
+     list.append(line);
+    });
+    result.append(list);
+   };
+   const summary=()=>{
+    result.append(el("div","wurth-answer-title","CUSTOMER INTELLIGENCE · "+customers.length+" уникални клиента"));
+    addFacts("Обобщение на клиентската база",[
+     ["Оборот YTD",money(totalTO)],
+     ["Оборот PY",money(totalTOPY)],
+     ["Промяна на оборота",signedMoney(totalTO-totalTOPY)],
+     ["Ръст на оборота",pct(turnoverGrowth)],
+     ["GP YTD",money(totalGP)],
+     ["GP%",pct(totalTO>0?totalGP/totalTO:null)],
+     ["Активни клиенти YTD",fmt(active.length)],
+     ["Активни клиенти PY",fmt(activePY.length)],
+     ["Нетна промяна на активните",signedCount(active.length-activePY.length)]
+    ]);
+    addSection("Клиенти с оборот само през YTD 2026",currentOnly,c=>money(c.to)+" · GP "+pct(margin(c)),5);
+    addSection("Клиенти с оборот през PY, но без положителен YTD",lost,c=>money(c.toPY)+" PY · "+money(c.to)+" YTD",5);
+    result.append(el("p","wurth-answer-note",
+     "Методология: редовете са обединени по CustomerId, включително когато клиентът има повече от един SR_Code. Активен клиент = сумарен оборот YTD над 0. „Само през YTD“ и „без положителен YTD“ са сравнения между двата отчетни периода, не доказателство за нов или окончателно загубен клиент. За реактивация в рамките на 12 месеца е необходима месечна история."
+    ));
+   };
+
+   const matched=customers.filter(c=>{
+    const name=c.name.toLowerCase();
+    const id=c.id.toLowerCase();
+    return q.length>=3&&(name.includes(q)||q.includes(name)||(id.length>=4&&(id===q||q.includes(" "+id)||q.endsWith(id))));
+   }).sort((a,b)=>b.to-a);
+
+   if(matched.length){
+    result.append(el("div","wurth-answer-title",matched.length===1?"КЛИЕНТСКИ ПРОФИЛ":"НАМЕРЕНИ КЛИЕНТИ · "+matched.length));
+    addSection("Резултати",matched,c=>
+     money(c.to)+" · Δ "+signedMoney(change(c))+" · GP "+pct(margin(c)),5
+    );
+    if(matched.length===1){
+     const c=matched[0];
+     addFacts("Показатели на клиента",[
+      ["CustomerId",c.id],
+      ["Оборот YTD",money(c.to)],
+      ["Оборот PY",money(c.toPY)],
+      ["Промяна",signedMoney(change(c))],
+      ["Ръст",pct(growth(c))],
+      ["GP YTD",money(c.gp)],
+      ["GP PY",money(c.gpPY)],
+      ["GP% YTD",pct(margin(c))],
+      ["GP% PY",pct(marginPY(c))],
+      ["Количество YTD",fmt(c.qty)],
+      ["Количество PY",fmt(c.qtyPY)]
+     ]);
+    }
+   }else if(/загуб|без оборот|без положителен|без текущ|неактив|изгуб/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ БЕЗ ПОЛОЖИТЕЛЕН ОБОРОТ ПРЕЗ YTD"));
+    addFacts("Обхват",[
+     ["Клиенти с оборот PY",fmt(activePY.length)],
+     ["Без положителен оборот YTD",fmt(lost.length)],
+     ["Оборот PY на тези клиенти",money(lost.reduce((s,c)=>s+c.toPY,0))]
+    ]);
+    addSection("Клиенти с най-висок оборот през PY",lost.sort((a,b)=>b.toPY-a.toPY),c=>money(c.toPY)+" PY · "+money(c.to)+" YTD",10);
+    result.append(el("p","wurth-answer-note","Това са клиенти с положителен оборот през PY и нулев или отрицателен сумарен оборот през YTD. Не означава автоматично окончателно прекратено партньорство."));
+   }else if(/нови клиент|нов клиент|нов оборот|само през ytd|само през 2026|първи оборот/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ С ОБОРОТ САМО ПРЕЗ YTD 2026"));
+    addFacts("Обхват",[
+     ["Брой клиенти",fmt(currentOnly.length)],
+     ["Общ оборот YTD",money(currentOnly.reduce((s,c)=>s+c.to,0))],
+     ["Общ GP YTD",money(currentOnly.reduce((s,c)=>s+c.gp,0))]
+    ]);
+    addSection("Най-голям оборот",currentOnly,c=>money(c.to)+" · GP "+pct(margin(c)),10);
+    result.append(el("p","wurth-answer-note","Справката доказва липса на положителен оборот през сравнимия PY период, но не доказва, че клиентът е нов за Würth."));
+   }else if(/gp\s*%|марж|рентабил/.test(q)){
+    result.append(el("div","wurth-answer-title","GP% ПО КЛИЕНТИ"));
+    addSection("Клиенти с най-нисък GP%",lowMargin,c=>pct(margin(c))+" · оборот "+money(c.to)+" · GP "+money(c.gp),10);
+    addSection("Клиенти с най-голям спад на GP%",gpMarginDeclines,c=>pct(margin(c))+" спрямо "+pct(marginPY(c)),10);
+   }else if(/ръст.*gp|gp.*ръст|промяна.*gp/.test(q)){
+    result.append(el("div","wurth-answer-title","ДВИЖЕНИЕ НА GP ПО КЛИЕНТИ"));
+    addFacts("Общо",[
+     ["GP YTD",money(totalGP)],
+     ["GP PY",money(totalGPPY)],
+     ["Промяна на GP",signedMoney(totalGP-totalGPPY)],
+     ["Ръст на GP",pct(gpGrowth)]
+    ]);
+    addSection("Най-голям положителен принос към GP",customers.filter(c=>c.gp-c.gpPY>0).sort((a,b)=>(b.gp-b.gpPY)-(a.gp-a.gpPY)),c=>signedMoney(c.gp-c.gpPY)+" · GP "+money(c.gp),10);
+    addSection("Най-голям спад на GP",customers.filter(c=>c.gp-c.gpPY<0).sort((a,b)=>(a.gp-a.gpPY)-(b.gp-b.gpPY)),c=>signedMoney(c.gp-c.gpPY)+" · GP "+money(c.gp),10);
+   }else if(/печал|\bgp\b|брутн/.test(q)){
+    result.append(el("div","wurth-answer-title","БРУТНА ПЕЧАЛБА ПО КЛИЕНТИ"));
+    addSection("Топ клиенти по GP",byGP,c=>money(c.gp)+" · GP% "+pct(margin(c)),10);
+   }else if(/спад|намал|отрицател/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ С НАЙ-ГОЛЯМ СПАД НА ОБОРОТА"));
+    addSection("Най-голям спад в стойност",declining,c=>signedMoney(change(c))+" · YTD "+money(c.to)+" · PY "+money(c.toPY),10);
+   }else if(/процентен ръст|най-висок процент|ръст в %/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ С НАЙ-ВИСОК ПРОЦЕНТЕН РЪСТ"));
+    addSection("Ръст спрямо PY",growthRanked,c=>pct(growth(c))+" · "+signedMoney(change(c)),10);
+   }else if(/ръст|растеж|увелич|положител/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ С НАЙ-ГОЛЯМ РЪСТ НА ОБОРОТА"));
+    addSection("Положителна промяна в стойност",growing,c=>signedMoney(change(c))+" · YTD "+money(c.to)+" · PY "+money(c.toPY),10);
+   }else if(/топ|класац|най-голям|водещ|оборот|продаж/.test(q)){
+    result.append(el("div","wurth-answer-title","ТОП КЛИЕНТИ ПО ОБОРОТ"));
+    addSection("Топ 10 по YTD оборот",ranked,c=>money(c.to)+" · GP "+pct(margin(c))+" · Δ "+signedMoney(change(c)),10);
+   }else if(/обобщ|общо|активни клиент|клиентска база|колко.*клиент|брой.*клиент|анализ.*клиент|клиент.*анализ/.test(q)){
+    summary();
+   }else{
+    empty(ui.answer,
+     "Разпознах клиентската справка. Мога да анализирам:\n"+
+     "• Обобщение и активни клиенти\n"+
+     "• Топ клиенти по оборот или GP\n"+
+     "• Най-голям ръст или спад на оборота\n"+
+     "• Клиенти с най-нисък GP%\n"+
+     "• Клиенти с оборот само през YTD 2026\n"+
+     "• Клиенти с оборот през PY, но без положителен YTD\n"+
+     "• Конкретен клиент по име или CustomerId\n\n"+
+     "Забележка: реактивация за 12 месеца изисква месечна история."
+    );
+    return;
+   }
+
+   result.append(el("p","wurth-answer-note",
+    "Източник: заредената клиентска справка. Сумирането е по CustomerId; стойностите са в EUR. GP% е изчислен като сумарен GP / сумарен оборот за съответния период."
+   ));
+   ui.answer.replaceChildren(result);
+   return;
+  }
+if(/колко реда|брой редове|записа|клиента общо/.test(q)){
    empty(ui.answer,"В таблицата има "+state.dataRows.length+" реда с данни.");
    return;
   }
