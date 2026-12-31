@@ -141,6 +141,7 @@ window.wurthFocus=function(groups,avgGp){
 window.wurthDashboard=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
  const c={name:col("ProductFamily"),to:col("TO YTD"),py:col("TO YTD PY"),gp:col("GP(PFEP) YTD"),cust:col("Dev Cust")};
+ if(col("CustomerId")>=0&&col("SR_CustBelongTo_Code")>=0){window.wurthReps?.(container,headers,rows);return;}
  if(c.name<0||c.to<0||c.py<0||c.gp<0)return;
 
  const num=v=>{
@@ -241,5 +242,84 @@ window.wurthDashboard=function(container,headers,rows){
  section("Най-голям ръст в оборота",pick(g=>g.diff>0,(a,b)=>b.diff-a.diff,5),g=>g.diff,g=>signed(g.diff,money),"var(--good)");
  section("Най-голям спад на клиенти",pick(g=>g.cust<0,(a,b)=>a.cust-b.cust,5),g=>g.cust,g=>g.cust+" клиента","var(--warn)");
 
+ container.prepend(box);
+};
+
+window.wurthReps=function(container,headers,rows){
+ const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
+ const c={rep:col("SR_CustBelongTo_Code"),id:col("CustomerId"),name:col("CustomerName"),to:col("TO YTD"),py:col("TO YTD PY"),gp:col("GP(PFEP) YTD")};
+ if(Object.values(c).some(i=>i<0))return;
+ const num=v=>typeof v==="number"?v:Number(String(v??"").replace(/[\s\u00a0€]/g,"").replace(",","."))||0;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const money=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
+ const signed=v=>(v>0?"+":"")+money(v);
+ const pct=(a,b)=>b>0?(a/b*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%":"—";
+
+ const reps=new Map();
+ rows.forEach(r=>{
+  const code=String(r[c.rep]??"").trim()||"-";
+  let rep=reps.get(code);
+  if(!rep){rep={code,to:0,py:0,gp:0,customers:new Map()};reps.set(code,rep);}
+  const to=num(r[c.to]),py=num(r[c.py]);
+  rep.to+=to;rep.py+=py;rep.gp+=num(r[c.gp]);
+  const id=String(r[c.id]??"").trim();
+  if(!id||id==="-")return;
+  let cu=rep.customers.get(id);
+  if(!cu){cu={id,name:String(r[c.name]??""),to:0,py:0};rep.customers.set(id,cu);}
+  cu.to+=to;cu.py+=py;
+ });
+ const all=[...reps.values()].filter(r=>r.to||r.py);
+ all.forEach(r=>{
+  const list=[...r.customers.values()];
+  r.diff=r.to-r.py;
+  r.active=list.filter(x=>x.to>0).length;
+  r.lost=list.filter(x=>x.py>0&&x.to<=0).length;
+ });
+
+ const box=el("div");
+ const search=el("input");
+ search.type="search";search.placeholder="🔍 Код на търговец...";
+ const sort=el("select");
+ [["to","По оборот"],["diff","Най-голям спад първо"],["lost","Най-много клиенти без продажби"]].forEach(([value,label])=>{
+  const o=el("option","",label);o.value=value;sort.append(o);
+ });
+ sort.value="to";
+ const out=el("div","wurth-metric-list");
+ out.style.marginTop="8px";
+
+ let limit=15;
+ const more=el("button","btn secondary small");
+ more.type="button";
+ more.style.cssText="width:100%;margin-top:8px";
+ more.addEventListener("click",()=>{limit=limit<all.length?all.length:15;draw();});
+
+ const draw=()=>{
+  const q=search.value.trim().toLowerCase();
+  more.textContent=limit<all.length?"Покажи всички "+all.length:"Покажи само 15";
+  const items=all.filter(r=>r.code.toLowerCase().includes(q))
+   .sort((a,b)=>sort.value==="diff"?a.diff-b.diff:sort.value==="lost"?b.lost-a.lost:b.to-a.to)
+   .slice(0,limit);
+  out.replaceChildren(...items.map(r=>{
+   const card=el("div","wurth-metric-row");
+   card.style.display="block";
+   const facts=el("div","wurth-kpi-label",money(r.to)+" · "+signed(r.diff)+" ("+pct(r.diff,r.py)+") · GP "+pct(r.gp,r.to)+" · активни "+r.active+" · без продажби "+r.lost);
+   facts.style.margin="4px 0 6px";
+   const details=el("div");
+   const button=el("button","btn secondary small","Клиенти с най-голям спад");
+   button.type="button";
+   let open=false;
+   button.addEventListener("click",()=>{
+    open=!open;
+    const drop=[...r.customers.values()].filter(x=>x.to<x.py).sort((a,b)=>(a.to-a.py)-(b.to-b.py)).slice(0,10);
+    details.replaceChildren(...(open?drop.map(x=>el("div","wurth-kpi-label",x.name+": "+signed(x.to-x.py)+" (сега "+money(x.to)+")")):[]));
+   });
+   card.append(el("div","wurth-metric-name","Търговец "+r.code),facts,button,details);
+   return card;
+  }));
+ };
+ search.addEventListener("input",draw);
+ sort.addEventListener("change",draw);
+ box.append(el("div","wurth-subheading","По търговци · "+all.length+" кода"),search,sort,out,more);
+ draw();
  container.prepend(box);
 };
