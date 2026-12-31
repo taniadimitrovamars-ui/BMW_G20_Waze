@@ -1017,7 +1017,7 @@ if(/колко реда|брой редове|записа|клиента общ
   if(ui.answer.querySelector(".wurth-answer-card"))parseQuestion();
  });
 
-   // WÜRTH AI HANDOFF · DATA BRIDGE 1.0
+  // WÜRTH AI HANDOFF · DATA BRIDGE 2.0
   window.wurthAIGetHandoffData = function(){
     if(!state.fileName || !state.headers.length || !state.dataRows.length){
       return {
@@ -1042,40 +1042,30 @@ if(/колко реда|брой редове|записа|клиента общ
       exportedAt:new Date().toISOString()
     };
 
-    const serialized=JSON.stringify(payload);
-
-    if(serialized.length>100000){
-      return {
-        ok:false,
-        message:"Отчетът е твърде голям за сигурно предаване. Използвай по-малък или филтриран отчет."
-      };
-    }
-
     return {
       ok:true,
       payload,
-      charCount:serialized.length
+      charCount:JSON.stringify(payload).length
     };
   };
 
-  // WÜRTH AI HANDOFF · CONNECTOR 1.0
+  // WÜRTH AI HANDOFF · CONNECTOR 2.0
   const handoffButton = document.getElementById("wurthAiHandoff");
   const handoffProvider = document.getElementById("wurthAiProvider");
   const handoffStatus = document.getElementById("wurthAiHandoffStatus");
 
+  let handoffChunks = [];
+  let handoffNextPart = 0;
+  let handoffSessionKey = "";
+  let handoffOpened = false;
+
   if (handoffButton && handoffProvider && handoffStatus) {
     handoffButton.addEventListener("click", async () => {
       const question = String(ui.question.value || "").trim();
+      const provider = handoffProvider.value;
 
       if (!question) {
         handoffStatus.textContent = "Първо въведи въпрос към Excel отчета.";
-        return;
-      }
-
-      const result = window.wurthAIGetHandoffData();
-
-      if (!result || !result.ok) {
-        handoffStatus.textContent = result?.message || "Няма налични данни за предаване.";
         return;
       }
 
@@ -1085,7 +1075,6 @@ if(/колко реда|брой редове|записа|клиента общ
         gemini: "https://gemini.google.com/app"
       };
 
-      const provider = handoffProvider.value;
       const target = destinations[provider];
 
       if (!target) {
@@ -1093,39 +1082,131 @@ if(/колко реда|брой редове|записа|клиента общ
         return;
       }
 
-      const instructions = [
-        "Ти си личен търговски и бизнес анализатор на Würth Bulgaria.",
-        "Отговаряй на български, кратко, конкретно и професионално.",
-        "Разграничавай ФАКТ, ИЗВОД и ПРЕДПОЛОЖЕНИЕ.",
-        "Приоритет са GP, продуктовото проникване и дългосрочната стойност, а не оборотът на всяка цена.",
-        "Не измисляй данни, цени, GP, KPI или условия.",
-        "GP% = GP / оборот. Претеглен GP% = общ GP / общ оборот.",
-        "Без GP не прави изводи за рентабилност. Без оборот не изчислявай GP%.",
-        "При несъпоставими периоди посочи проблема и поискай уточнение.",
-        "Не смесвай оборот, GP в евро, GP%, надценка и прогноза.",
-        "Структура: КОНТЕКСТ → ФАКТИ → ИЗВОДИ → РИСКОВЕ → ВЪЗМОЖНОСТИ → ПРЕПОРЪКА → СЛЕДВАЩИ СТЪПКИ.",
-        "Провери периода, датите, валутата, ДДС, кредитните известия и възможните дубликати.",
-        "Използвай само предоставените данни. Ако информацията не е достатъчна, кажи го ясно."
-      ].join("\n");
+      const result = window.wurthAIGetHandoffData();
 
-      const prompt =
-        instructions +
-        "\n\nВЪПРОС ЗА АНАЛИЗ:\n" +
-        question +
-        "\n\nИЗХОДЕН EXCEL ОТЧЕТ:\n" +
-        JSON.stringify(result.payload, null, 2) +
-        "\n\nАнализирай конкретния въпрос въз основа на целия предоставен отчет.";
-
-      if (prompt.length > 110000) {
-        handoffStatus.textContent = "Заявката е твърде голяма. Използвай по-малък или филтриран отчет.";
+      if (!result || !result.ok) {
+        handoffStatus.textContent =
+          result?.message || "Няма налични данни за предаване.";
         return;
       }
 
-      handoffButton.disabled = true;
-      handoffStatus.textContent = "Подготвям данните и отварям избрания AI...";
+      const sessionKey =
+        provider + "|" +
+        result.payload.fileName + "|" +
+        question + "|" +
+        result.charCount;
 
-      // Отваряне директно от потребителското действие.
-      window.open(target, "_blank");
+      if (sessionKey !== handoffSessionKey ||
+          handoffNextPart >= handoffChunks.length) {
+
+        handoffChunks = [];
+        handoffNextPart = 0;
+        handoffSessionKey = sessionKey;
+        handoffOpened = false;
+
+        const instructions = [
+          "Ти си личен търговски и бизнес анализатор на Würth Bulgaria.",
+          "Отговаряй на български, кратко, конкретно и професионално.",
+          "Разграничавай ФАКТ, ИЗВОД и ПРЕДПОЛОЖЕНИЕ.",
+          "Приоритет са GP, продуктовото проникване и дългосрочната стойност.",
+          "Не измисляй данни, цени, GP, KPI или условия.",
+          "GP% = GP / оборот. Претеглен GP% = общ GP / общ оборот.",
+          "Без GP не прави изводи за рентабилност.",
+          "Без оборот не изчислявай GP%.",
+          "Не смесвай оборот, GP в евро, GP%, надценка и прогноза.",
+          "Провери периода, датите, валутата, ДДС, кредитните известия и дубликатите.",
+          "Използвай само предоставените данни."
+        ].join("\n");
+
+        const rows = result.payload.rows;
+        const maxChunkChars = 18000;
+
+        let currentRows = [];
+        let currentSize = 0;
+        let startRow = 1;
+
+        for (let i = 0; i < rows.length; i++) {
+          const rowText = JSON.stringify(rows[i]);
+
+          if (rowText.length > maxChunkChars) {
+            handoffStatus.textContent =
+              "Един ред е прекалено голям за безопасно предаване. Необходима е допълнителна обработка.";
+            handoffSessionKey = "";
+            return;
+          }
+
+          if (currentRows.length &&
+              currentSize + rowText.length > maxChunkChars) {
+            handoffChunks.push({
+              start:startRow,
+              end:i,
+              rows:currentRows
+            });
+
+            currentRows = [];
+            currentSize = 0;
+            startRow = i + 1;
+          }
+
+          currentRows.push(rows[i]);
+          currentSize += rowText.length;
+        }
+
+        if (currentRows.length) {
+          handoffChunks.push({
+            start:startRow,
+            end:rows.length,
+            rows:currentRows
+          });
+        }
+
+        if (!handoffChunks.length) {
+          handoffStatus.textContent = "Няма данни за предаване.";
+          handoffSessionKey = "";
+          return;
+        }
+
+        handoffChunks = handoffChunks.map((chunk, index) => {
+          const isLast = index === handoffChunks.length - 1;
+
+          const partPayload = {
+            source:result.payload.source,
+            fileName:result.payload.fileName,
+            sheetName:result.payload.sheetName,
+            totalRows:result.payload.rowCount,
+            headers:result.payload.headers,
+            noProductFamilyIncluded:result.payload.noProductFamilyIncluded,
+            part:index + 1,
+            totalParts:handoffChunks.length,
+            rowStart:chunk.start,
+            rowEnd:chunk.end,
+            rows:chunk.rows
+          };
+
+          const prompt =
+            instructions +
+            "\n\nВЪПРОС ЗА АНАЛИЗ:\n" + question +
+            "\n\nЧАСТ " + (index + 1) +
+            " ОТ " + handoffChunks.length +
+            "\nРедове " + chunk.start + "–" + chunk.end +
+            "\n\nEXCEL ДАННИ:\n" +
+            JSON.stringify(partPayload, null, 2) +
+            (isLast
+              ? "\n\nТова е последната част. Обедини всички получени части и направи пълен анализ по въпроса."
+              : "\n\nТова не е последната част. Запази данните и изчакай следващата част. Не прави финален анализ още.");
+
+          return prompt;
+        });
+      }
+
+      const prompt = handoffChunks[handoffNextPart];
+
+      handoffButton.disabled = true;
+
+      if (!handoffOpened) {
+        window.open(target, "_blank");
+        handoffOpened = true;
+      }
 
       let copied = false;
 
@@ -1138,7 +1219,6 @@ if(/колко реда|брой редове|записа|клиента общ
         copied = false;
       }
 
-      // Резервен метод за копиране.
       if (!copied) {
         const textarea = document.createElement("textarea");
         textarea.value = prompt;
@@ -1159,19 +1239,26 @@ if(/колко реда|брой редове|записа|клиента общ
       }
 
       if (copied) {
-        handoffStatus.textContent =
-          "Успешно копирани " +
-          result.payload.rowCount +
-          " реда от " +
-          result.payload.fileName +
-          ". Отвори AI чата и постави заявката (Paste).";
+        handoffNextPart++;
+
+        if (handoffNextPart < handoffChunks.length) {
+          handoffStatus.textContent =
+            "Копирана част " + handoffNextPart +
+            " от " + handoffChunks.length +
+            ". Постави я в AI чата, върни се тук и натисни бутона за следващата част.";
+        } else {
+          handoffStatus.textContent =
+            "Всички " + handoffChunks.length +
+            " части са копирани. Постави последната част в AI чата, за да започне пълният анализ.";
+        }
       } else {
         handoffStatus.textContent =
-          "AI платформата е отворена, но автоматичното копиране не успя. Опитай отново.";
+          "Копирането не успя. Натисни бутона отново.";
       }
 
       handoffButton.disabled = false;
     });
   }
+
 reset();
 })();
