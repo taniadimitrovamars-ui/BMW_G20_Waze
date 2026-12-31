@@ -443,25 +443,96 @@
     result.append(list);
    };
 
-      if(/топ|класац|най-голям оборот|водещ/.test(q)&&!/печал|gp|брутн|спад|намал|риск|отрицател|клиент|колич|quantity|qty/.test(q)){
-    addSection("Водещи групи по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
+         const growthRanked=groups
+    .filter(g=>growthOf(g)!==null&&Number.isFinite(growthOf(g)))
+    .sort((a,b)=>growthOf(b)-growthOf(a));
+
+   const matchedGroup=groups
+    .filter(g=>g.name.length>=3&&q.includes(g.name.toLowerCase()))
+    .sort((a,b)=>b.name.length-a.name.length)[0];
+
+   if(matchedGroup){
+    addSection("Конкретна продуктова група", [matchedGroup], g=>
+     "Оборот: "+value(g.turnover)+
+     " · предходна година: "+value(g.turnoverPY)+
+     " · промяна: "+value(turnoverChange(g))+
+     " · ръст: "+pct(growthOf(g))+
+     " · GP: "+value(g.gp)+
+     " · GP%: "+pct(gpMargin(g))+
+     " · количество: "+value(g.quantity)+
+     " · клиенти: "+value(g.customers)
+    );
+
+   }else if(/gp\s*%|марж|рентабил|брутн.*процент/.test(q)){
+    addSection("Групи с най-нисък GP%",lowMargin,g=>
+     pct(gpMargin(g))+" · оборот "+value(g.turnover)+" · GP "+value(g.gp)
+    );
+
    }else if(/печал|gp\b|брутн/.test(q)){
-    addSection("Водещи групи по брутна печалба",byGP,g=>value(g.gp)+" · GP "+pct(gpMargin(g)));
-    addSection("Групи с най-нисък GP%",lowMargin,g=>pct(gpMargin(g))+" · оборот "+value(g.turnover));
-   }else if(/спад|намал|проблем|риск|отрицател/.test(q)){
-    addSection("Групи с най-голям спад на оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
-      }else if(/клиент/.test(q)){
-    const customerDeclines=groups.filter(g=>g.customersDev!==null&&g.customersDev<0).sort((a,b)=>a.customersDev-b.customersDev);
-    const customerGrowth=groups.filter(g=>g.customersDev!==null&&g.customersDev>0).sort((a,b)=>b.customersDev-a.customersDev);
-    addSection("Най-голям спад на активни клиенти",customerDeclines,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
-    addSection("Най-голям ръст на активни клиенти",customerGrowth,g=>value(g.customersDev)+" клиента · "+pct(g.customersPct));
+    addSection("Водещи групи по брутна печалба",byGP,g=>
+     value(g.gp)+" · GP "+pct(gpMargin(g))+" · промяна "+value(g.gpDev)
+    );
+
    }else if(/колич|quantity|qty|брой продукти|брой артикули/.test(q)){
-    addSection("Топ 5 групи по ръст на количествата",quantityGrowing.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
-    addSection("Топ 5 групи по спад на количествата",quantityDeclining.slice(0,5),g=>pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g)));
+    addSection("Топ 5 групи по ръст на количествата",quantityGrowing.slice(0,5),g=>
+     pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g))
+    );
+    addSection("Топ 5 групи по спад на количествата",quantityDeclining.slice(0,5),g=>
+     pct(quantityGrowthOf(g))+" · промяна "+value(quantityChange(g))
+    );
+
+   }else if(/клиент|активност на клиент/.test(q)){
+    const customerDeclines=groups
+     .filter(g=>g.customersDev!==null&&g.customersDev<0)
+     .sort((a,b)=>a.customersDev-b.customersDev);
+
+    const customerGrowth=groups
+     .filter(g=>g.customersDev!==null&&g.customersDev>0)
+     .sort((a,b)=>b.customersDev-a.customersDev);
+
+    addSection("Най-голям спад на активни клиенти",customerDeclines,g=>
+     value(g.customersDev)+" клиента · "+pct(g.customersPct)
+    );
+    addSection("Най-голям ръст на активни клиенти",customerGrowth,g=>
+     value(g.customersDev)+" клиента · "+pct(g.customersPct)
+    );
+
+   }else if(/спад|намал|проблем|риск|отрицател|загуб/.test(q)){
+    addSection("Групи с най-голям спад на оборота",declining,g=>
+     value(turnoverChange(g))+" · "+pct(growthOf(g))
+    );
+
+   }else if(/ръст|растеж|увелич|положител|растящ/.test(q)){
+    addSection("Групи с най-висок процентен ръст",growthRanked,g=>
+     pct(growthOf(g))+" · оборот "+value(g.turnover)+" · промяна "+value(turnoverChange(g))
+    );
+    addSection("Групи с най-голям ръст в стойност",growing,g=>
+     value(turnoverChange(g))+" · "+pct(growthOf(g))
+    );
+
+   }else if(/концентрац|дял|зависим/.test(q)){
+    addSection("Топ 5 групи по оборот и дял",ranked,g=>
+     value(g.turnover)+" · дял "+pct(totalTO?g.turnover/totalTO:null)
+    );
+
+   }else if(/топ|класац|най-голям|водещ|оборот|продаж/.test(q)){
+    addSection("Водещи групи по оборот",ranked,g=>
+     value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g))
+    );
+
    }else{
-    addSection("Топ 5 по оборот",ranked,g=>value(g.turnover)+" · "+pct(growthOf(g))+" · GP "+pct(gpMargin(g)));
-    addSection("Най-голям отрицателен принос към оборота",declining,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
-    addSection("Най-голям положителен принос към оборота",growing,g=>value(turnoverChange(g))+" · "+pct(growthOf(g)));
+    empty(ui.answer,
+     "Не разпознах достатъчно ясно въпроса. Мога да анализирам:\n"+
+     "• Топ продуктови групи по оборот\n"+
+     "• Най-висок ръст или най-голям спад на оборота\n"+
+     "• Брутна печалба и GP%\n"+
+     "• Количества и промяна в количествата\n"+
+     "• Ръст или спад на активните клиенти по групи\n"+
+     "• Концентрация на оборота\n"+
+     "• Конкретна продуктова група по име\n\n"+
+     "Задай въпроса по-конкретно, за да получиш съответния анализ."
+    );
+    return;
    }
 
    const positiveCount=groups.filter(g=>turnoverChange(g)>0).length;
