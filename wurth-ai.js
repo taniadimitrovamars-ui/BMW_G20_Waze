@@ -224,8 +224,9 @@
  }
 
  function numericColumns(){
+    const rows=countedRows();
   return state.headers.map((name,index)=>{
-   const values=countedRows().map(r=>numberValue(r[index])).filter(v=>v!==null);
+   const values=rows.map(r=>numberValue(r[index])).filter(v=>v!==null);
    const nonEmpty=state.dataRows.filter(r=>safeText(r[index]).trim()!=="").length;
       const excluded=/(^|[^a-zа-я0-9])(id|код|номер|№|телефон|поща|zip|eik|булстат|артикул|дата|date)($|[^a-zа-я0-9])|code$|%|^(год|година|месец|year|month)$/i.test(name);
    return {name,index,values,nonEmpty,excluded};
