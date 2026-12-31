@@ -250,6 +250,7 @@
   });
 
   ui.summary.append(grid);
+  window.wurthDashboard?.(ui.summary,state.headers,countedRows());
 
   const cols=numericColumns();
 
