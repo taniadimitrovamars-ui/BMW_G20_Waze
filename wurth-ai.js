@@ -618,6 +618,70 @@
    const lowMargin=[...active].filter(c=>margin(c)!==null).sort((a,b)=>margin(a)-margin(b));
    const gpMarginDeclines=[...active].filter(c=>margin(c)!==null&&marginPY(c)!==null&&margin(c)<marginPY(c))
     .sort((a,b)=>(margin(a)-marginPY(a))-(margin(b)-marginPY(b)));
+   const assessCustomerRisk=c=>{
+    const signals=[];
+    const formatRiskValue=v=>Math.abs(v).toLocaleString("bg-BG",{maximumFractionDigits:1});
+
+    if(c.toPY>0){
+     if(c.to<=0){
+      signals.push({level:"high",label:"Нулев оборот YTD при положителен PY"});
+     }else{
+      const decline=(c.to/c.toPY-1)*100;
+      if(decline < -25){
+       signals.push({level:"high",label:"Спад на оборота "+formatRiskValue(decline)+"%"});
+      }else if(decline < -10){
+       signals.push({level:"medium",label:"Спад на оборота "+formatRiskValue(decline)+"%"});
+      }
+     }
+    }
+
+    if(c.gpPY>0){
+     const decline=(c.gp/c.gpPY-1)*100;
+     if(decline < -25){
+      signals.push({level:"high",label:"Спад на GP "+formatRiskValue(decline)+"%"});
+     }else if(decline < -10){
+      signals.push({level:"medium",label:"Спад на GP "+formatRiskValue(decline)+"%"});
+     }
+    }
+
+    const currentMargin=margin(c);
+    const previousMargin=marginPY(c);
+
+    if(currentMargin!==null&&previousMargin!==null){
+     const marginDelta=(currentMargin-previousMargin)*100;
+
+     if(marginDelta < -5){
+      signals.push({level:"high",label:"Спад на GP% "+formatRiskValue(marginDelta)+" п.п."});
+     }else if(marginDelta < -2){
+      signals.push({level:"medium",label:"Спад на GP% "+formatRiskValue(marginDelta)+" п.п."});
+     }
+    }
+
+    const highCount=signals.filter(s=>s.level==="high").length;
+    const mediumCount=signals.filter(s=>s.level==="medium").length;
+
+    const level=highCount>0||mediumCount>=2
+     ?"Висок риск"
+     :mediumCount===1
+      ?"Среден риск"
+      :"Нисък риск";
+
+    return {level,signals,highCount,mediumCount};
+   };
+
+   const riskCustomers=customers
+    .map(c=>({...c,risk:assessCustomerRisk(c)}))
+    .filter(c=>c.risk.level!=="Нисък риск")
+    .sort((a,b)=>{
+     const rank={"Висок риск":2,"Среден риск":1};
+     return rank[b.risk.level]-rank[a.risk.level]
+      ||b.risk.highCount-a.risk.highCount
+      ||b.risk.mediumCount-a.risk.mediumCount
+      ||b.toPY-a.toPY;
+    });
+
+   const highRiskCustomers=riskCustomers.filter(c=>c.risk.level==="Висок риск");
+   const mediumRiskCustomers=riskCustomers.filter(c=>c.risk.level==="Среден риск");
 
    const result=el("div","wurth-answer-card");
    const addFacts=(title,items)=>{
@@ -728,8 +792,43 @@
       ["Оборот",turnoverAssessment],
       ["Рентабилност",marginAssessment]
      ]);
+     const customerRisk=assessCustomerRisk(c);
+
+     addFacts("Оценка на риска",[
+      ["Ниво на риск",customerRisk.level],
+      ["Рискови сигнали",customerRisk.signals.length
+       ?customerRisk.signals.map(s=>s.label).join(" · ")
+       :"Няма установени рискови сигнали"]
+     ]);
     }
-   }else if(/загуб|без оборот|без положителен|без текущ|неактив|изгуб/.test(q)){
+      }else if(/риск|рисков|застраш/.test(q)){
+    result.append(el("div","wurth-answer-title","CUSTOMER RISK · ОЦЕНКА НА КЛИЕНТСКИЯ РИСК"));
+
+    addFacts("Обхват на риска",[
+     ["Клиенти с висок риск",fmt(highRiskCustomers.length)],
+     ["Клиенти със среден риск",fmt(mediumRiskCustomers.length)],
+     ["Общо рискови клиенти",fmt(riskCustomers.length)],
+     ["Анализирани клиенти",fmt(customers.length)]
+    ]);
+
+    addSection(
+     "Клиенти с висок риск",
+     highRiskCustomers,
+     c=>"PY "+money(c.toPY)+" · "+c.risk.signals.map(s=>s.label).join(" · "),
+     10
+    );
+
+    addSection(
+     "Клиенти със среден риск",
+     mediumRiskCustomers,
+     c=>"PY "+money(c.toPY)+" · "+c.risk.signals.map(s=>s.label).join(" · "),
+     10
+    );
+
+    result.append(el("p","wurth-answer-note",
+     "Методология: висок риск при поне един високорисков сигнал или два и повече среднорискови сигнала. Среден риск при точно един среднорисков сигнал. Сравненията се правят спрямо положителна база PY. Липсващата база не се отчита като риск. Анализът не включва задължения, кредитен риск или месечна тенденция."
+    ));
+}else if(/загуб|без оборот|без положителен|без текущ|неактив|изгуб/.test(q)){
     result.append(el("div","wurth-answer-title","КЛИЕНТИ БЕЗ ПОЛОЖИТЕЛЕН ОБОРОТ ПРЕЗ YTD"));
     addFacts("Обхват",[
      ["Клиенти с оборот PY",fmt(activePY.length)],
