@@ -677,20 +677,55 @@
     addSection("Резултати",matched,c=>
      money(c.to)+" · Δ "+signedMoney(change(c))+" · GP "+pct(margin(c)),5
     );
-    if(matched.length===1){
+        if(matched.length===1){
      const c=matched[0];
+     const turnoverDelta=change(c);
+     const gpDelta=c.gp-c.gpPY;
+     const quantityDelta=c.qty-c.qtyPY;
+     const currentMargin=margin(c);
+     const previousMargin=marginPY(c);
+     const marginDelta=currentMargin!==null&&previousMargin!==null
+      ?(currentMargin-previousMargin)*100:null;
+
+     const percentagePoints=v=>v===null||!Number.isFinite(v)
+      ?"—"
+      :(v>0?"+":"")+v.toLocaleString("bg-BG",{maximumFractionDigits:2})+" п.п.";
+
+     const turnoverAssessment=turnoverDelta>0
+      ?"Положителна динамика на оборота"
+      :turnoverDelta<0
+       ?"Спад на оборота"
+       :"Без промяна на оборота";
+
+     const marginAssessment=marginDelta===null
+      ?"Няма достатъчно данни за сравнение на GP%"
+      :marginDelta>0
+       ?"Подобрена рентабилност"
+       :marginDelta<0
+        ?"Влошена рентабилност"
+        :"Без промяна на GP%";
+
      addFacts("Показатели на клиента",[
       ["CustomerId",c.id],
+      ["SR код",c.owner||"Няма данни"],
       ["Оборот YTD",money(c.to)],
       ["Оборот PY",money(c.toPY)],
-      ["Промяна",signedMoney(change(c))],
-      ["Ръст",pct(growth(c))],
+      ["Промяна на оборота",signedMoney(turnoverDelta)],
+      ["Ръст на оборота",pct(growth(c))],
       ["GP YTD",money(c.gp)],
       ["GP PY",money(c.gpPY)],
-      ["GP% YTD",pct(margin(c))],
-      ["GP% PY",pct(marginPY(c))],
+      ["Промяна на GP",signedMoney(gpDelta)],
+      ["GP% YTD",pct(currentMargin)],
+      ["GP% PY",pct(previousMargin)],
+      ["Промяна на GP%",percentagePoints(marginDelta)],
       ["Количество YTD",fmt(c.qty)],
-      ["Количество PY",fmt(c.qtyPY)]
+      ["Количество PY",fmt(c.qtyPY)],
+      ["Промяна на количествата",signedCount(quantityDelta)]
+     ]);
+
+     addFacts("Оценка на развитието",[
+      ["Оборот",turnoverAssessment],
+      ["Рентабилност",marginAssessment]
      ]);
     }
    }else if(/загуб|без оборот|без положителен|без текущ|неактив|изгуб/.test(q)){
