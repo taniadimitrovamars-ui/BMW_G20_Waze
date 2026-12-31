@@ -17,6 +17,11 @@ window.wurthFocus=function(groups,avgGp){
  try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))list=saved;}catch{}
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list));}catch{}};
 
+ const BASE="wurth_base_v1";
+ let base=null;
+ try{const b=JSON.parse(localStorage.getItem(BASE)||"null");if(b&&b.to)base=b;}catch{}
+ const baseTo=g=>base&&Number.isFinite(base.to[g.name])?base.to[g.name]:g.to;
+
  const box=el("div");
  const button=(text,action)=>{
   const b=el("button","btn secondary small",text);
@@ -40,15 +45,28 @@ window.wurthFocus=function(groups,avgGp){
  };
  const target=(g,pct)=>{
   const n=Number(String(pct).replace(",","."));
-  return String(pct).trim()&&Number.isFinite(n)?g.to*(1+n/100):null;
+  return String(pct).trim()&&Number.isFinite(n)?baseTo(g)*(1+n/100):null;
  };
  const goalText=(g,pct)=>{
   const t=target(g,pct);
-  return t===null?"Въведи % ръст, за да видиш целта":"Цел: "+money(t)+" · нужни още "+money(t-g.to);
+  if(t===null)return "Въведи % ръст, за да видиш целта";
+  if(!base)return "Цел: "+money(t)+" · ръст "+money(t-g.to);
+  return "Цел: "+money(t)+" · изпълнение "+(t>0?Math.round(g.to/t*100)+"%":"—")+" · остават "+money(Math.max(0,t-g.to));
  };
 
  const draw=()=>{
   box.replaceChildren(el("div","wurth-subheading","Фокус групи 2027 · "+list.length+"/"+MAX));
+
+  const info=el("div","wurth-kpi-label",base?"База за целите: отчетът, запазен на "+base.date:"Няма запазена база. Целите се смятат от заредения отчет.");
+  info.style.margin="0 0 6px";
+  const keep=button(base?"Смени базата с този отчет":"Запази този отчет като база",()=>{
+   if(base&&!confirm("Да заменя ли запазената база? Целите ще се преизчислят."))return;
+   base={date:new Date().toLocaleDateString("bg-BG"),to:Object.fromEntries(groups.map(g=>[g.name,g.to]))};
+   try{localStorage.setItem(BASE,JSON.stringify(base));}catch{alert("Базата не можа да се запази.");}
+   draw();
+  });
+  keep.style.marginBottom="8px";
+  box.append(info,keep);
 
   const select=el("select");
   select.append(el("option","","＋ Добави група..."));
@@ -56,7 +74,21 @@ window.wurthFocus=function(groups,avgGp){
    const o=el("option","",name);o.value=name;select.append(o);
   });
   select.addEventListener("change",()=>add(select.value));
-  box.append(select);
+
+  const search=el("input");
+  search.type="search";
+  search.placeholder="🔍 Търси група...";
+  search.style.marginBottom="8px";
+  const found=el("div","wurth-metric-list");
+  found.style.marginBottom="8px";
+  search.addEventListener("input",()=>{
+   const q=search.value.trim().toLowerCase();
+   if(!q){found.replaceChildren();return;}
+   const hits=groups.filter(g=>g.name.toLowerCase().includes(q)&&!list.some(f=>f.name===g.name))
+    .sort((a,b)=>b.to-a.to).slice(0,8);
+   found.replaceChildren(...(hits.length?hits.map(g=>button("＋ "+g.name+" · "+money(g.to),()=>add(g.name))):[el("div","wurth-empty","Няма намерени групи.")]));
+  });
+  box.append(search,found,select);
 
   const focus=el("div","wurth-metric-list");
   focus.style.marginTop="8px";
@@ -175,7 +207,8 @@ window.wurthDashboard=function(container,headers,rows){
  report.type="button";
  report.style.cssText="width:100%;margin-bottom:10px";
  report.addEventListener("click",async()=>{
-  let focus=[];
+  let focus=[],base=null;
+  try{base=JSON.parse(localStorage.getItem("wurth_base_v1")||"null");}catch{}
   try{const saved=JSON.parse(localStorage.getItem("wurth_focus_v1")||"[]");if(Array.isArray(saved))focus=saved;}catch{}
   const top=(filter,sort,line)=>groups.filter(filter).sort(sort).slice(0,5).map(g=>"• "+g.name+": "+line(g));
   const lines=[
@@ -192,7 +225,7 @@ window.wurthDashboard=function(container,headers,rows){
     const g=groups.find(x=>x.name===f.name);
     if(!g)return;
     const n=Number(String(f.pct).replace(",","."));
-    const goal=String(f.pct).trim()&&Number.isFinite(n)?" · цел "+money(g.to*(1+n/100))+" ("+signed(n,String)+"%)":"";
+    const goal=String(f.pct).trim()&&Number.isFinite(n)?" · цел "+money((base?.to?.[g.name]??g.to)*(1+n/100))+" ("+signed(n,String)+"%)":"";
     lines.push("• "+g.name+": "+money(g.to)+goal);
    });
   }
