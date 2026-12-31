@@ -1057,5 +1057,121 @@ if(/колко реда|брой редове|записа|клиента общ
       charCount:serialized.length
     };
   };
+
+  // WÜRTH AI HANDOFF · CONNECTOR 1.0
+  const handoffButton = document.getElementById("wurthAiHandoff");
+  const handoffProvider = document.getElementById("wurthAiProvider");
+  const handoffStatus = document.getElementById("wurthAiHandoffStatus");
+
+  if (handoffButton && handoffProvider && handoffStatus) {
+    handoffButton.addEventListener("click", async () => {
+      const question = String(ui.question.value || "").trim();
+
+      if (!question) {
+        handoffStatus.textContent = "Първо въведи въпрос към Excel отчета.";
+        return;
+      }
+
+      const result = window.wurthAIGetHandoffData();
+
+      if (!result || !result.ok) {
+        handoffStatus.textContent = result?.message || "Няма налични данни за предаване.";
+        return;
+      }
+
+      const destinations = {
+        chatgpt: "https://chatgpt.com/g/g-p-6a2a67fa70e48191ac4dc03863a778ba",
+        claude: "https://claude.ai/",
+        gemini: "https://gemini.google.com/app"
+      };
+
+      const provider = handoffProvider.value;
+      const target = destinations[provider];
+
+      if (!target) {
+        handoffStatus.textContent = "Невалиден AI анализатор.";
+        return;
+      }
+
+      const instructions = [
+        "Ти си личен търговски и бизнес анализатор на Würth Bulgaria.",
+        "Отговаряй на български, кратко, конкретно и професионално.",
+        "Разграничавай ФАКТ, ИЗВОД и ПРЕДПОЛОЖЕНИЕ.",
+        "Приоритет са GP, продуктовото проникване и дългосрочната стойност, а не оборотът на всяка цена.",
+        "Не измисляй данни, цени, GP, KPI или условия.",
+        "GP% = GP / оборот. Претеглен GP% = общ GP / общ оборот.",
+        "Без GP не прави изводи за рентабилност. Без оборот не изчислявай GP%.",
+        "При несъпоставими периоди посочи проблема и поискай уточнение.",
+        "Не смесвай оборот, GP в евро, GP%, надценка и прогноза.",
+        "Структура: КОНТЕКСТ → ФАКТИ → ИЗВОДИ → РИСКОВЕ → ВЪЗМОЖНОСТИ → ПРЕПОРЪКА → СЛЕДВАЩИ СТЪПКИ.",
+        "Провери периода, датите, валутата, ДДС, кредитните известия и възможните дубликати.",
+        "Използвай само предоставените данни. Ако информацията не е достатъчна, кажи го ясно."
+      ].join("\n");
+
+      const prompt =
+        instructions +
+        "\n\nВЪПРОС ЗА АНАЛИЗ:\n" +
+        question +
+        "\n\nИЗХОДЕН EXCEL ОТЧЕТ:\n" +
+        JSON.stringify(result.payload, null, 2) +
+        "\n\nАнализирай конкретния въпрос въз основа на целия предоставен отчет.";
+
+      if (prompt.length > 110000) {
+        handoffStatus.textContent = "Заявката е твърде голяма. Използвай по-малък или филтриран отчет.";
+        return;
+      }
+
+      handoffButton.disabled = true;
+      handoffStatus.textContent = "Подготвям данните и отварям избрания AI...";
+
+      // Отваряне директно от потребителското действие.
+      window.open(target, "_blank");
+
+      let copied = false;
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(prompt);
+          copied = true;
+        }
+      } catch (error) {
+        copied = false;
+      }
+
+      // Резервен метод за копиране.
+      if (!copied) {
+        const textarea = document.createElement("textarea");
+        textarea.value = prompt;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        textarea.style.top = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+
+        try {
+          copied = document.execCommand("copy");
+        } catch (error) {
+          copied = false;
+        }
+
+        textarea.remove();
+      }
+
+      if (copied) {
+        handoffStatus.textContent =
+          "Успешно копирани " +
+          result.payload.rowCount +
+          " реда от " +
+          result.payload.fileName +
+          ". Отвори AI чата и постави заявката (Paste).";
+      } else {
+        handoffStatus.textContent =
+          "AI платформата е отворена, но автоматичното копиране не успя. Опитай отново.";
+      }
+
+      handoffButton.disabled = false;
+    });
+  }
 reset();
 })();
