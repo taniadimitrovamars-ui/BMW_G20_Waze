@@ -171,6 +171,36 @@ window.wurthDashboard=function(container,headers,rows){
 
  box.insertBefore(window.wurthFocus(groups,to?gp/to:0),kpis.nextSibling);
 
+ const report=el("button","btn small","Копирай отчет за среща");
+ report.type="button";
+ report.style.cssText="width:100%;margin-bottom:10px";
+ report.addEventListener("click",async()=>{
+  let focus=[];
+  try{const saved=JSON.parse(localStorage.getItem("wurth_focus_v1")||"[]");if(Array.isArray(saved))focus=saved;}catch{}
+  const top=(filter,sort,line)=>groups.filter(filter).sort(sort).slice(0,5).map(g=>"• "+g.name+": "+line(g));
+  const lines=[
+   "ОТЧЕТ ПО ПРОДУКТОВИ ГРУПИ · "+new Date().toLocaleDateString("bg-BG"),
+   "Оборот YTD: "+money(to)+(py?" ("+signed(to/py-1,pct)+")":""),
+   "GP YTD: "+money(gp)+" · GP% "+pct(to?gp/to:null),
+   "","Най-голям ръст:",...top(g=>g.diff>0,(a,b)=>b.diff-a.diff,g=>signed(g.diff,money)),
+   "","Най-голям спад:",...top(g=>g.diff<0,(a,b)=>a.diff-b.diff,g=>money(g.diff)),
+   "","Спад на клиенти:",...top(g=>g.cust<0,(a,b)=>a.cust-b.cust,g=>g.cust+" клиента")
+  ];
+  if(focus.length){
+   lines.push("","Фокус групи 2027:");
+   focus.forEach(f=>{
+    const g=groups.find(x=>x.name===f.name);
+    if(!g)return;
+    const n=Number(String(f.pct).replace(",","."));
+    const goal=String(f.pct).trim()&&Number.isFinite(n)?" · цел "+money(g.to*(1+n/100))+" ("+signed(n,String)+"%)":"";
+    lines.push("• "+g.name+": "+money(g.to)+goal);
+   });
+  }
+  try{await navigator.clipboard.writeText(lines.join("\n"));report.textContent="✓ Копирано";}
+  catch{report.textContent="Неуспешно копиране";}
+ });
+ box.append(report);
+
  const pick=(filter,sort,count)=>groups.filter(filter).sort(sort).slice(0,count);
 
  section("Топ 10 групи по оборот",pick(g=>g.to>0,(a,b)=>b.to-a.to,10),g=>g.to,g=>money(g.to),"var(--accent)");
