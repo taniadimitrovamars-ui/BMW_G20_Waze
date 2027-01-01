@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Würth AI Desk 2</title>
+<style>
+:root{color-scheme:dark;--bg:#080c12;--card:#131c2a;--line:#253447;--text:#f0f5fc;--muted:#8c9cb0;--accent:#258bff;--bad:#f06464}
+body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 12px 40px}
+main{max-width:680px;margin:auto}
+button,input{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px}
+input[type=search]{width:100%;box-sizing:border-box}
+nav{display:flex;gap:6px;margin:10px 0}
+nav button{flex:1}
+nav button.on{background:var(--accent)}
+.card{display:block;width:100%;box-sizing:border-box;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px;margin:7px 0}
+.muted{color:var(--muted);font-size:12px;margin-top:4px}
+.bad{color:var(--bad)}
+h2{font-size:14px;margin:18px 0 6px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./index.html">← M-GARAGE</a></p>
+<h1>Würth AI Desk 2</h1>
+<div class="card">
+ <input id="files" type="file" accept=".xlsx" multiple>
+ <div class="muted" id="status">Избери справките (.xlsx): клиенти, групи, артикули.</div>
+ <div class="muted" id="loaded"></div>
+ <button id="wipe" type="button">Изтрий запазените данни</button>
+</div>
+<nav>
+ <button data-tab="act" class="on">Действия</button>
+ <button data-tab="team">Моят екип</button>
+ <button data-tab="cust">Клиенти</button>
+</nav>
+<div id="view"></div>
+</main>
+
+<script type="text/js-worker" id="worker">
+const un=s=>s.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[0-9a-f]+);/gi,(m,e)=>e[0]==="#"?String.fromCodePoint(e[1]==="x"?parseInt(e.slice(2),16):+e.slice(1)):{lt:"<",gt:">",quot:'"',apos:"'",amp:"&"}[e]);
+async function zip(file){
+ const tail=new DataView(await file.slice(Math.max(0,file.size-66000)).arrayBuffer());
+ let p=tail.byteLength-22;
+ while(p>=0&&tail.getUint32(p,true)!==0x06054b50)p--;
+ if(p<0)throw new Error("Невалиден XLSX файл.");
+ const count=tail.getUint16(p+10,true),size=tail.getUint32(p+12,true),off=tail.getUint32(p+16,true);
+ const buf=await file.slice(off,off+size).arrayBuffer(),v=new DataView(buf),map={};
+ for(let i=0,q=0;i<count;i++){
+  const n=v.getUint16(q+28,true),name=new TextDecoder().decode(buf.slice(q+46,q+46+n));
+  map[name]={method:v.getUint16(q+10,true),size:v.getUint32(q+20,true),at:v.getUint32(q+42,true)};
+  q+=46+n+v.getUint16(q+30,true)+v.getUint16(q+32,true);
+ }
+ return map;
+}
+async function each(file,e,tag,fn){
+ const h=new DataView(await file.slice(e.at,e.at+30).arrayBuffer());
+ const start=e.at+30+h.getUint16(26,true)+h.getUint16(28,true);
+ let s=file.slice(start,start+e.size).stream();
+ if(e.method===8)s=s.pipeThrough(new DecompressionStream("deflate-raw"));
+ const reader=s.pipeThrough(new TextDecoderStream()).getReader();
+ let buf="";
+ for(;;){
+  const {value,done}=await reader.read();
+  if(done)break;
+  const parts=(buf+value).split("</"+tag+">");
+  buf=parts.pop();
+  parts.forEach(fn);
+ }
+}
+async function read(file){
+ const map=await zip(file),shared=[];
+ if(map["xl/sharedStrings.xml"])await each(file,map["xl/sharedStrings.xml"],"si",x=>{
+  let t="";for(const m of x.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g))t+=m[1];shared.push(un(t));
+ });
+ const sheet=map["xl/worksheets/sheet1.xml"];
+ if(!sheet)throw new Error("Не намирам първия лист.");
+ let head=null,type="",I={};
+ const out=new Map();
+ await each(file,sheet,"row",x=>{
+  const row=[];
+  for(const m of x.matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+   const ref=/r="([A-Z]+)/.exec(m[1]);if(!ref)continue;
+   let col=0;for(const ch of ref[1])col=col*26+ch.charCodeAt(0)-64;
+   const raw=/<(?:v|t)(?:\s[^>]*)?>([^<]*)</.exec(m[2]||"");
+   if(!raw)continue;
+   const t=/ t="(\w+)"/.exec(m[1]);
+   row[col-1]=t&&t[1]==="s"?shared[+raw[1]]:t?un(raw[1]):+raw[1];
+  }
+  if(!row.length)return;
+  if(!head){
+   head=Array.from(row,h=>String(h??"").trim());
+   head.forEach((h,i)=>I[h]=i);
+   type="CustomerId" in I?"clients":"ProductFamily" in I?"groups":"ItemId" in I?"articles":"";
+   if(!type||!("TO YTD" in I)||!("TO YTD PY" in I))throw new Error("Непозната справка.");
+   return;
+  }
+  const s=k=>String(row[I[k]]??"").trim(),n=k=>Number(row[I[k]])||0;
+  const key=type==="clients"?s("SR_CustBelongTo_Code")+"|"+s("CustomerId"):type==="groups"?s("ProductFamily"):s("ItemId");
+  const name=type==="clients"?s("CustomerName"):type==="groups"?key:s("Item.ItemName");
+  let r=out.get(key);
+  if(!r){r={id:type==="clients"?s("CustomerId"):key,name,rep:type==="clients"?s("SR_CustBelongTo_Code"):"",to:0,py:0,gp:0,gpy:0,cust:0};out.set(key,r);}
+  r.to+=n("TO YTD");r.py+=n("TO YTD PY");r.gp+=n("GP(PFEP) YTD");r.gpy+=n("GP(PFEP) YTD PY");r.cust+=n("Dev Cust");
+ });
+ return {type,rows:[...out.values()],date:new Date().toLocaleDateString("bg-BG"),file:file.name};
+}
+self.onmessage=async e=>{
+ try{self.postMessage({ok:true,data:await read(e.data)});}
+ catch(err){self.postMessage({ok:false,error:err.message});}
+};
+</script>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const data={};
+let tab="act",query="";
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}};
+let team=new Set(load("wurth_team_v1",[]));
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+const money=v=>Math.round(v).toLocaleString("bg-BG")+" €";
+const signed=v=>(v>0?"+":"")+money(v);
+const pct=(a,b)=>b>0?(a/b*100).toFixed(1)+"%":"—";
+
+const db=new Promise((ok,no)=>{const r=indexedDB.open("wurth_v2",1);r.onupgradeneeded=()=>r.result.createObjectStore("d");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+const tx=async(mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction("d",mode),r=fn(t.objectStore("d"));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error);});};
+
+const parse=file=>new Promise((ok,no)=>{
+ const w=new Worker(URL.createObjectURL(new Blob([$("worker").textContent],{type:"text/javascript"})));
+ w.onmessage=e=>{w.terminate();e.data.ok?ok(e.data.data):no(new Error(e.data.error));};
+ w.onerror=e=>{w.terminate();no(new Error(e.message||"Паметта не достигна."));};
+ w.postMessage(file);
+});
+
+const mine=()=>(data.clients?.rows||[]).filter(c=>!team.size||team.has(c.rep));
+const real=c=>c.id&&c.id!=="-"&&c.name!=="-";
+
+function customerCard(c){
+ const b=el("button","card");
+ b.type="button";
+ b.append(el("div","",c.name),el("div","muted",money(c.to)+" · "+signed(c.to-c.py)+" · търговец "+c.rep));
+ const more=el("div","muted");
+ more.hidden=true;
+ more.style.whiteSpace="pre-line";
+ more.textContent="ID "+c.id+"\nОборот PY: "+money(c.py)+"\nGP: "+money(c.gp)+" (PY "+money(c.gpy)+")\nGP%: "+pct(c.gp,c.to)+" (PY "+pct(c.gpy,c.py)+")";
+ b.append(more);
+ b.onclick=()=>more.hidden=!more.hidden;
+ return b;
+}
+
+function reps(){
+ const m=new Map();
+ (data.clients?.rows||[]).forEach(c=>{
+  const r=m.get(c.rep)||{rep:c.rep,to:0,py:0,gp:0,lost:0};
+  r.to+=c.to;r.py+=c.py;r.gp+=c.gp;
+  if(real(c)&&c.py>0&&c.to<=0)r.lost++;
+  m.set(c.rep,r);
+ });
+ return [...m.values()].filter(r=>r.to||r.py);
+}
+const repText=r=>money(r.to)+" · "+signed(r.to-r.py)+" · GP "+pct(r.gp,r.to)+" · без продажби "+r.lost;
+
+function act(v){
+ const list=mine();
+ if(!list.length)v.append(el("div","card","Зареди клиентската справка."));
+ else{
+  const to=list.reduce((a,c)=>a+c.to,0),py=list.reduce((a,c)=>a+c.py,0),gp=list.reduce((a,c)=>a+c.gp,0);
+  const sum=el("div","card");
+  sum.append(el("div","",(team.size?"Моят екип: ":"Всички търговци: ")+money(to)),el("div","muted","спрямо PY "+signed(to-py)+" · GP% "+pct(gp,to)));
+  v.append(sum,el("h2","","Клиенти в риск (спад над 25%)"));
+  list.filter(c=>real(c)&&c.py>0&&c.to<c.py*.75).sort((a,b)=>(b.py-b.to)-(a.py-a.to)).slice(0,10).forEach(c=>v.append(customerCard(c)));
+  v.append(el("h2","","Търговци с най-голям спад"));
+  const down=reps().filter(r=>(!team.size||team.has(r.rep))&&r.to<r.py).sort((a,b)=>(a.to-a.py)-(b.to-b.py)).slice(0,5);
+  if(!down.length)v.append(el("div","muted","Няма търговци със спад."));
+  down.forEach(r=>{const c=el("div","card");c.append(el("div","","Търговец "+r.rep),el("div","muted",repText(r)));v.append(c);});
+ }
+ const focus=load("wurth_focus_v1",[]),base=load("wurth_base_v1",null);
+ if(focus.length){
+  v.append(el("h2","","Фокус групи"));
+  focus.forEach(f=>{
+   const g=data.groups?.rows.find(x=>x.name===f.name),pc=Number(String(f.pct).replace(",","."));
+   let text="Зареди справката по групи.";
+   if(g){
+    const goal=(base?.to?.[f.name]??g.to)*(1+(pc||0)/100);
+    text=money(g.to)+(String(f.pct).trim()&&Number.isFinite(pc)?" от цел "+money(goal)+" ("+pct(g.to,goal)+")":" · няма въведена цел");
+   }
+   const c=el("div","card");c.append(el("div","",f.name),el("div","muted",text));v.append(c);
+  });
+ }
+}
+
+function teamView(v){
+ const all=reps().sort((a,b)=>b.to-a.to);
+ v.append(el("div","muted",all.length?"Отметни търговците си. Без отметки се показват всички.":"Зареди клиентската справка."));
+ all.forEach(r=>{
+  const label=el("label","card"),box=el("input");
+  box.type="checkbox";box.checked=team.has(r.rep);
+  box.onchange=()=>{box.checked?team.add(r.rep):team.delete(r.rep);localStorage.setItem("wurth_team_v1",JSON.stringify([...team]));};
+  label.append(box,el("span",""," Търговец "+r.rep),el("div","muted",repText(r)));
+  v.append(label);
+ });
+}
+
+function custView(v){
+ const search=el("input"),out=el("div");
+ search.type="search";search.placeholder="Търси клиент или ID...";search.value=query;
+ const draw=()=>{
+  query=search.value;
+  const q=query.trim().toLowerCase();
+  out.replaceChildren(...mine().filter(c=>real(c)&&(c.name.toLowerCase().includes(q)||c.id.includes(q))).sort((a,b)=>b.to-a.to).slice(0,30).map(customerCard));
+ };
+ search.oninput=draw;
+ v.append(search,out);
+ draw();
+}
+
+function render(){
+ const v=$("view");v.replaceChildren();
+ ({act,team:teamView,cust:custView})[tab](v);
+ const names={clients:"Клиенти",groups:"Групи",articles:"Артикули"};
+ $("loaded").textContent=Object.keys(data).map(k=>names[k]+": "+data[k].rows.length+" ("+data[k].date+")").join(" · ");
+}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ tab=b.dataset.tab;
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+ render();
+});
+
+$("files").onchange=async e=>{
+ const done=[];
+ for(const file of [...e.target.files]){
+  $("status").textContent="Чета "+file.name+"... не затваряй страницата.";
+  const t=Date.now();
+  try{
+   const d=await parse(file);
+   data[d.type]=d;
+   await tx("readwrite",s=>s.put(d,d.type));
+   done.push(file.name+": "+Math.round((Date.now()-t)/1000)+" сек.");
+  }catch(err){done.push(file.name+": ГРЕШКА · "+err.message);}
+  render();
+ }
+ $("status").textContent=done.join(" | ");
+ e.target.value="";
+};
+
+$("wipe").onclick=async()=>{
+ if(!confirm("Да изтрия ли заредените справки от това устройство?"))return;
+ await tx("readwrite",s=>s.clear());
+ Object.keys(data).forEach(k=>delete data[k]);
+ render();
+};
+
+(async()=>{
+ try{for(const k of ["clients","groups","articles"]){const d=await tx("readonly",s=>s.get(k));if(d)data[k]=d;}}
+ catch{$("status").textContent="Браузърът не позволява запазване на данните.";}
+ render();
+})();
+</script>
+</body>
+</html>
