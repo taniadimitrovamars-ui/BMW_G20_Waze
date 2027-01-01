@@ -284,10 +284,9 @@ window.wurthReps=function(container,headers,rows){
   py:col("TO YTD PY"),
   gp:col("GP(PFEP) YTD"),
   gpPY:col("GP(PFEP) YTD PY"),
-  qty:col("QTY YTD"),
-  ,
+    qty:col("QTY YTD"),
   arts:col("Diff Arts YTD"),
-  artsPY:col("Diff Atrs YTD PY")
+  artsPY:col("Diff Atrs YTD PY"),
   qtyPY:col("QTY YTD PY")
  };
  if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
