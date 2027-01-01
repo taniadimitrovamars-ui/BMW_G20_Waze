@@ -155,7 +155,20 @@ window.wurthFocus=function(groups,avgGp){
 
 window.wurthDashboard=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
- const c={name:col("ProductFamily"),to:col("TO YTD"),py:col("TO YTD PY"),gp:col("GP(PFEP) YTD"),cust:col("Dev Cust")};
+  const c={
+  code:col("ProductFamilyCode"),
+  name:col("ProductFamily"),
+  to:col("TO YTD"),
+  py:col("TO YTD PY"),
+  gp:col("GP(PFEP) YTD"),
+  gpPY:col("GP(PFEP) YTD PY"),
+  qty:col("QTY YTD"),
+  qtyPY:col("QTY YTD PY"),
+  arts:col("Diff Arts YTD"),
+  artsPY:col("Diff Atrs YTD PY"),
+  cust:col("Dev Cust"),
+  picks:col("Picks")
+ };
  if(col("CustomerId")>=0&&col("SR_CustBelongTo_Code")>=0){window.wurthReps?.(container,headers,rows);return;}
  if(c.name<0||c.to<0||c.py<0||c.gp<0)return;
 
@@ -300,6 +313,140 @@ window.wurthDashboard=function(container,headers,rows){
  section("Най-голям спад в оборота",pick(g=>g.diff<0,(a,b)=>a.diff-b.diff,5),g=>g.diff,g=>money(g.diff),"var(--danger)");
  section("Най-голям ръст в оборота",pick(g=>g.diff>0,(a,b)=>b.diff-a.diff,5),g=>g.diff,g=>signed(g.diff,money),"var(--good)");
  section("Най-голям спад на клиенти",pick(g=>g.cust<0,(a,b)=>a.cust-b.cust,5),g=>g.cust,g=>g.cust+" клиента","var(--warn)");
+  const tableSection=el("div");
+  tableSection.style.marginTop="18px";
+  tableSection.append(el("div","wurth-subheading","ВСИЧКИ ПРОДУКТОВИ СЕМЕЙСТВА · "+groups.length));
+
+  const controls=el("div");
+  controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
+  const search=el("input");
+  search.type="search";
+  search.placeholder="Търси продуктово семейство...";
+  search.setAttribute("aria-label","Търси продуктово семейство");
+  search.style.cssText="flex:1;min-width:180px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)";
+  const sort=el("select");
+  sort.style.cssText="min-width:150px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)";
+  [
+   ["to","Оборот · низходящо"],
+   ["gp","GP · низходящо"],
+   ["margin","GP% · низходящо"],
+   ["growth","Ръст % · низходящо"],
+   ["qty","Количество · низходящо"],
+   ["name","Име · A–Я"]
+  ].forEach(([value,label])=>{
+   const option=el("option","",label);
+   option.value=value;
+   sort.append(option);
+  });
+  sort.value="to";
+  controls.append(search,sort);
+  tableSection.append(controls);
+
+  const countLabel=el("div","muted","Показани "+groups.length+" от "+groups.length+" продуктови семейства");
+  countLabel.style.margin="4px 0 8px";
+  tableSection.append(countLabel);
+
+  const tableWrap=el("div");
+  tableWrap.style.cssText="width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px";
+  const table=el("table");
+  table.style.cssText="width:100%;min-width:1280px;border-collapse:collapse;font-size:12px";
+  const thead=el("thead"),headRow=el("tr");
+  const columns=[
+   "Продуктово семейство",
+   "Оборот YTD",
+   "Оборот PY",
+   "Δ оборот %",
+   "GP YTD",
+   "GP PY",
+   "GP% YTD",
+   "Количество YTD",
+   "Количество PY",
+   "Diff Arts YTD",
+   "Diff Arts PY",
+   "Dev Cust",
+   "Picks"
+  ];
+  columns.forEach((label,index)=>{
+   const th=el("th","",label);
+   th.style.cssText="padding:9px 8px;text-align:"+(index===0?"left":"right")+";white-space:nowrap;background:var(--surface-2);border-bottom:1px solid var(--border);font-weight:800";
+   headRow.append(th);
+  });
+  thead.append(headRow);
+  const tbody=el("tbody");
+  table.append(thead,tbody);
+  tableWrap.append(table);
+  tableSection.append(tableWrap);
+
+  const formatNumber=value=>value===null||value===undefined?"—":value.toLocaleString("bg-BG",{maximumFractionDigits:0});
+  const sorters={
+   to:g=>g.to,
+   gp:g=>g.gp,
+   margin:g=>g.margin,
+   growth:g=>g.growth,
+   qty:g=>g.qty
+  };
+  const renderProductRows=()=>{
+   const term=search.value.trim().toLocaleLowerCase("bg-BG");
+   const visible=groups.filter(g=>(g.name+" "+g.code).toLocaleLowerCase("bg-BG").includes(term));
+   const key=sort.value;
+   visible.sort((a,b)=>{
+    if(key==="name")return a.name.localeCompare(b.name,"bg");
+    const av=sorters[key](a),bv=sorters[key](b);
+    return (bv??-Infinity)-(av??-Infinity);
+   });
+   tbody.replaceChildren();
+   visible.forEach(g=>{
+    const tr=el("tr");
+    const cells=[
+     g.name,
+     g.to===null?"—":money(g.to),
+     g.toPY===null?"—":money(g.toPY),
+     pct(g.growth),
+     g.gp===null?"—":money(g.gp),
+     g.gpPY===null?"—":money(g.gpPY),
+     pct(g.margin),
+     formatNumber(g.qty),
+     formatNumber(g.qtyPY),
+     formatNumber(g.arts),
+     formatNumber(g.artsPY),
+     formatNumber(g.custDev),
+     formatNumber(g.picks)
+    ];
+    cells.forEach((value,index)=>{
+     const td=el("td","",value);
+     td.style.cssText="padding:8px;text-align:"+(index===0?"left":"right")+";white-space:nowrap;border-bottom:1px solid var(--border)";
+     if(index===3){
+      const delta=g.growth;
+      td.style.fontWeight="800";
+      td.style.color=delta===null?"var(--muted)":delta>=0?"var(--good)":"var(--danger)";
+     }
+     tr.append(td);
+    });
+    tbody.append(tr);
+   });
+   countLabel.textContent="Показани "+visible.length+" от "+groups.length+" продуктови семейства";
+  };
+  search.addEventListener("input",renderProductRows);
+  sort.addEventListener("change",renderProductRows);
+  renderProductRows();
+
+  if(specialRows.length){
+   const special=el("div");
+   special.style.marginTop="12px";
+   special.append(el("div","wurth-subheading","СПЕЦИАЛНИ РЕДОВЕ · извън класацията"));
+   specialRows.forEach(r=>{
+    const rawName=String(r[c.name]??"").trim();
+    const label=rawName.toLowerCase()==="noproductfamily"?"NoProductFamily":"Неидентифицирано семейство";
+    const line=el("div","wurth-metric-row");
+    line.style.cssText="display:flex;justify-content:space-between;gap:10px";
+    line.append(el("span","wurth-metric-name",label),el("strong","wurth-metric-value",money(num(r[c.to]))));
+    special.append(line);
+   });
+   special.append(el("div","muted","Специалните редове не участват в класацията на продуктовите семейства."));
+   tableSection.append(special);
+  }
+
+  box.append(tableSection);
 
  container.prepend(box);
 };
