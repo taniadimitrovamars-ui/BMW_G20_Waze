@@ -856,9 +856,18 @@ function showData(){
    return;
   }
 
-  if(isCustomerReport){
+    if(isCustomerReport){
+   if(customerColumns.owner<0){
+    empty(ui.answer,"Клиентският анализ за Trade Юг изисква колоната SR_CustBelongTo_Code. Провери структурата на клиентския отчет.");
+    return;
+   }
+
+   const tradeYugCodes=new Set(["2097","2091","2018","2038","2015","4006"]);
    const byId=new Map();
    state.dataRows.forEach(row=>{
+    const ownerCode=safeText(row[customerColumns.owner]).trim();
+    if(!tradeYugCodes.has(ownerCode))return;
+
     const id=safeText(row[customerColumns.id]).trim();
     if(!id)return;
     let customer=byId.get(id);
