@@ -10,9 +10,10 @@
 (function(){
  const $=id=>document.getElementById(id);
  const state={fileName:"",workbook:[],sheetName:"",rows:[],headers:[],dataRows:[],headerIndex:0};
- const ui={
+  const ui={
   file:$("wurthExcelFile"),sheet:$("wurthSheetSelect"),status:$("wurthExcelStatus"),
   details:$("wurthFileDetails"),summary:$("wurthExcelSummary"),preview:$("wurthExcelPreview"),
+  areaManager:$("wurthAreaManager"),
   quickQuestion: $("wurthQuickQuestion"),
   question:$("wurthQuestion"),answer:$("wurthAnswer"),clear:$("wurthClearFile"),ask:$("wurthAskButton")
  };
@@ -252,7 +253,8 @@
   });
 
   ui.summary.append(grid);
-  window.wurthDashboard?.(ui.summary,state.headers,countedRows());
+    window.wurthDashboard?.(ui.summary,state.headers,countedRows());
+  if(ui.areaManager)window.wurthAreaManager?.(ui.areaManager,state.headers,countedRows());
 
   const cols=numericColumns();
 
@@ -1314,8 +1316,9 @@ if(/колко реда|брой редове|записа|клиента общ
   }
   ui.details.textContent="Няма зареден файл.";
 
-  empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
+    empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
   empty(ui.preview,"Прегледът на таблицата ще се появи тук.");
+  if(ui.areaManager)empty(ui.areaManager,"Зареди клиентски отчет, за да се покажат резултатите на шестте търговци.");
   empty(ui.answer,"Тук ще се показват резултатите от локалния анализ.");
 
   setStatus("Очаква се файл.");
