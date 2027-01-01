@@ -491,13 +491,14 @@ window.wurthReps=function(container,headers,rows){
  });
  box.append(kpis);
 
-  const actionPlanButton=el(
-  "button",
-  "btn secondary small",
-  "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
- );
- actionPlanButton.type="button";
- actionPlanButton.style.cssText="width:100%;margin:4px 0 8px";
+    const actionPlanButton=el(
+   "button",
+   "btn secondary small",
+   "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
+  );
+  actionPlanButton.type="button";
+  actionPlanButton.style.setProperty("width","100","important");
+  actionPlanButton.style.setProperty("margin","4px 0 8px","important");
 
  const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
