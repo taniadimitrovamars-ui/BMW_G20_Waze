@@ -759,8 +759,12 @@ window.wurthReps=function(container,headers,rows){
    "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
   );
   actionPlanButton.type="button";
-  actionPlanButton.style.setProperty("width","100%","important");
+    actionPlanButton.style.setProperty("width","100%","important");
   actionPlanButton.style.setProperty("margin","4px 0 8px","important");
+  actionPlanButton.style.setProperty("background-color","#ea580c","important");
+  actionPlanButton.style.setProperty("color","#ffffff","important");
+  actionPlanButton.style.setProperty("border-color","#c2410c","important");
+  actionPlanButton.style.setProperty("font-weight","800","important");
 
  const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
@@ -997,7 +1001,11 @@ window.wurthReps=function(container,headers,rows){
  controls.append(search,sort);
   const repsToggle=el("button","btn secondary small","РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾");
  repsToggle.type="button";
- repsToggle.style.cssText="width:100%;text-align:left;margin-top:12px";
+  repsToggle.style.cssText="width:100%;text-align:left;margin-top:12px";
+ repsToggle.style.setProperty("background-color","#f59e0b","important");
+ repsToggle.style.setProperty("color","#1f2937","important");
+ repsToggle.style.setProperty("border-color","#d97706","important");
+ repsToggle.style.setProperty("font-weight","800","important");
  const repsPanel=el("div");
  repsPanel.style.display="none";
  repsToggle.addEventListener("click",()=>{
