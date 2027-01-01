@@ -306,6 +306,30 @@ window.wurthDashboard=function(container,headers,rows){
   catch{report.textContent="Неуспешно копиране";}
  });
  box.append(report);
+ const read=(row,index)=>index>=0?num(row[index]):null;
+ const groups=rows.map(r=>{
+  const name=String(r[c.name]??"").trim();
+  const to=read(r,c.to),py=read(r,c.py);
+  const gp=read(r,c.gp),gpPY=read(r,c.gpPY);
+  const qty=read(r,c.qty),qtyPY=read(r,c.qtyPY);
+  return {
+   code:c.code>=0?String(r[c.code]??"").trim():"",
+   name,to,toPY:py,
+   diff:to!==null&&py!==null?to-py:null,
+   growth:to!==null&&py!==null&&py!==0?to/py-1:null,
+   gp,gpPY,
+   margin:to!==null&&to!==0&&gp!==null?gp/to:null,
+   qty,qtyPY,
+   qtyDiff:qty!==null&&qtyPY!==null?qty-qtyPY:null,
+   arts:read(r,c.arts),artsPY:read(r,c.artsPY),
+   custDev:read(r,c.cust),
+   picks:read(r,c.picks)
+  };
+ }).filter(g=>g.name&&g.name!=="-"&&g.name.toLowerCase()!=="noproductfamily");
+ const specialRows=rows.filter(r=>{
+  const name=String(r[c.name]??"").trim().toLowerCase();
+  return !name||name==="-"||name==="noproductfamily";
+ });
 
  const pick=(filter,sort,count)=>groups.filter(filter).sort(sort).slice(0,count);
 
