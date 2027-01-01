@@ -1468,10 +1468,158 @@ profile.replaceChildren(identityBox,factsBox);
  box.append(out,more);
  draw();
 
- const footer=el("div","wurth-kpi-label",
+  const footer=el("div","wurth-kpi-label",
   "Обхват: "+all.length+" кода на търговци · "+totalCustomers+" клиентски връзки · "+totalRows+" отчетни реда. Данните са от текущия файл."
  );
  footer.style.marginTop="10px";
  box.append(footer);
  container.prepend(box);
+};
+
+window.wurthAreaManager=function(container,headers,rows){
+ if(!container)return;
+ const codes=["2097","2091","2018","2038","2015","4006"];
+ const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
+ const c={
+  owner:col("SR_CustBelongTo_Code"),
+  id:col("CustomerId"),
+  to:col("TO YTD"),
+  py:col("TO YTD PY"),
+  gp:col("GP(PFEP) YTD"),
+  gpPY:col("GP(PFEP) YTD PY")
+ };
+ const el=(tag,cls,text)=>{
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  if(text!==undefined)node.textContent=String(text);
+  return node;
+ };
+ const required=[c.owner,c.id,c.to,c.py,c.gp,c.gpPY];
+ if(required.some(index=>index<0)){
+  container.replaceChildren(el("div","wurth-empty","За AREA MANAGER зареди клиентски отчет с колони SR_CustBelongTo_Code, CustomerId, TO YTD, TO YTD PY и GP(PFEP)."));
+  return;
+ }
+ const num=value=>{
+  if(typeof value==="number")return Number.isFinite(value)?value:0;
+  let text=String(value??"").trim().replace(/[\s\u00a0€]/g,"");
+  if(!text)return 0;
+  if(text.includes(",")&&text.includes(".")){
+   text=text.lastIndexOf(",")>text.lastIndexOf(".")?text.replace(/\./g,"").replace(",","."):text.replace(/,/g,"");
+  }else if(text.includes(",")){
+   text=text.replace(",",".");
+  }
+  const result=Number(text);
+  return Number.isFinite(result)?result:0;
+ };
+ const money=value=>value.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
+ const percent=value=>value===null?"—":(value*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
+ const change=(current,previous)=>{
+  if(previous===0)return "—";
+  const value=(current/previous-1)*100;
+  return (value>0?"+":"")+value.toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
+ };
+ const reps=new Map(codes.map(code=>[code,{code,to:0,py:0,gp:0,gpPY:0,rows:0,customers:new Map()}]));
+ rows.forEach(row=>{
+  const code=String(row[c.owner]??"").trim().replace(/\.0$/,"");
+  const rep=reps.get(code);
+  if(!rep)return;
+  const to=num(row[c.to]),py=num(row[c.py]),gp=num(row[c.gp]),gpPY=num(row[c.gpPY]);
+  rep.to+=to;rep.py+=py;rep.gp+=gp;rep.gpPY+=gpPY;rep.rows++;
+  const id=String(row[c.id]??"").trim().replace(/\.0$/,"");
+  if(!id||id==="-")return;
+  let customer=rep.customers.get(id);
+  if(!customer){customer={to:0,py:0};rep.customers.set(id,customer);}
+  customer.to+=to;customer.py+=py;
+ });
+ const all=[...reps.values()];
+ all.forEach(rep=>{
+  const customers=[...rep.customers.values()];
+  rep.customerCount=customers.length;
+  rep.active=customers.filter(customer=>customer.to>0).length;
+  rep.noSales=customers.filter(customer=>customer.py>0&&customer.to<=0).length;
+  rep.declining=customers.filter(customer=>customer.py>0&&customer.to<customer.py).length;
+  rep.growth=rep.py!==0?rep.to/rep.py-1:null;
+  rep.margin=rep.to!==0?rep.gp/rep.to:null;
+  rep.marginPY=rep.py!==0?rep.gpPY/rep.py:null;
+ });
+ const total=all.reduce((sum,rep)=>({
+  to:sum.to+rep.to,py:sum.py+rep.py,gp:sum.gp+rep.gp,gpPY:sum.gpPY+rep.gpPY
+ }),{to:0,py:0,gp:0,gpPY:0});
+ const customers=new Map();
+ all.forEach(rep=>rep.customers.forEach((customer,id)=>{
+  if(!customers.has(id))customers.set(id,{to:customer.to,py:customer.py});
+  else{
+   const existing=customers.get(id);
+   existing.to+=customer.to;existing.py+=customer.py;
+  }
+ }));
+ const customerValues=[...customers.values()];
+ const active=customerValues.filter(customer=>customer.to>0).length;
+ const noSales=customerValues.filter(customer=>customer.py>0&&customer.to<=0).length;
+ const heading=el("div","wurth-subheading","TRADE ЮГ · ОБЩА КАРТИНА");
+ const note=el("div","wurth-kpi-label","Портфейлът се определя по SR_CustBelongTo_Code. SR_Code не се използва за собствеността на клиента.");
+ note.style.cssText="margin:0 0 8px;line-height:1.5;white-space:normal";
+ const kpis=el("div","wurth-kpi-grid");
+ [
+  ["Оборот YTD",money(total.to)],
+  ["Ръст спрямо PY",change(total.to,total.py)],
+  ["GP YTD",money(total.gp)],
+  ["Претеглен GP%",percent(total.to!==0?total.gp/total.to:null)],
+  ["Уникални клиенти",customerValues.length.toLocaleString("bg-BG")],
+  ["Активни клиенти",active.toLocaleString("bg-BG")],
+  ["Без текущ оборот",noSales.toLocaleString("bg-BG")]
+ ].forEach(([label,value])=>{
+  const card=el("div","wurth-kpi");
+  card.append(el("span","wurth-kpi-label",label),el("strong","wurth-kpi-value",value));
+  kpis.append(card);
+ });
+ const subheading=el("div","wurth-subheading","РЕЗУЛТАТИ ПО ПОРТФЕЙЛ");
+ const controls=el("div");
+ controls.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:8px 0";
+ const search=el("input");
+ search.type="search";search.placeholder="Търси код...";
+ search.setAttribute("aria-label","Търси търговец по код");
+ search.style.cssText="width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:12px";
+ const sort=el("select");
+ sort.setAttribute("aria-label","Сортиране на търговците");
+ sort.style.cssText=search.style.cssText;
+ [["to","Оборот"],["growth","Ръст %"],["gp","GP"],["margin","GP%"],["customers","Клиенти"]].forEach(([value,label])=>{
+  const option=el("option","",label);option.value=value;sort.append(option);
+ });
+ controls.append(search,sort);
+ const list=el("div","wurth-metric-list");
+ const render=()=>{
+  const query=search.value.trim().toLowerCase();
+  const key=sort.value;
+  const filtered=all.filter(rep=>rep.code.toLowerCase().includes(query));
+  filtered.sort((left,right)=>{
+   if(key==="growth")return (right.growth??-Infinity)-(left.growth??-Infinity);
+   if(key==="gp")return right.gp-left.gp;
+   if(key==="margin")return (right.margin??-Infinity)-(left.margin??-Infinity);
+   if(key==="customers")return right.customerCount-left.customerCount;
+   return right.to-left.to;
+  });
+  list.replaceChildren();
+  if(!filtered.length){list.append(el("div","wurth-empty","Няма намерен търговец."));return;}
+  filtered.forEach(rep=>{
+   const card=el("div","wurth-metric-row");
+   card.style.cssText="display:block";
+   const title=el("div","wurth-metric-name","ТЪРГОВЕЦ "+rep.code);
+   title.style.cssText="font-weight:900;margin-bottom:5px";
+   const turnover=el("div","wurth-kpi-label","Оборот YTD "+money(rep.to)+" · PY "+money(rep.py)+" · Δ "+change(rep.to,rep.py));
+   turnover.style.cssText="line-height:1.55;white-space:normal";
+   const profit=el("div","wurth-kpi-label","GP YTD "+money(rep.gp)+" · PY "+money(rep.gpPY)+" · GP% "+percent(rep.margin)+" · PY "+percent(rep.marginPY));
+   profit.style.cssText="line-height:1.55;white-space:normal;margin-top:3px";
+   const clientInfo=el("div","wurth-kpi-label","Клиенти "+rep.customerCount+" · активни "+rep.active+" · спад "+rep.declining+" · без оборот "+rep.noSales);
+   clientInfo.style.cssText="line-height:1.55;white-space:normal;margin-top:3px";
+   card.append(title,turnover,profit,clientInfo);
+   list.append(card);
+  });
+ };
+ search.addEventListener("input",render);
+ sort.addEventListener("change",render);
+ const footer=el("div","wurth-kpi-label","Обхват: шестте портфейла на Trade Юг · "+customerValues.length+" уникални клиентски ID · "+all.reduce((sum,rep)=>sum+rep.rows,0)+" отчетни реда. Данните са от текущия клиентски отчет.");
+ footer.style.cssText="margin-top:9px;line-height:1.5;white-space:normal";
+ container.replaceChildren(heading,note,kpis,subheading,controls,list,footer);
+ render();
 };
