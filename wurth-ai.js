@@ -635,7 +635,7 @@ function showData(){
    return;
   }
 
-    const customerColumns={
+        const customerColumns={
    id:headerIndex("CustomerId"),
    name:headerIndex("CustomerName"),
    to:headerIndex("TO YTD"),
@@ -644,6 +644,8 @@ function showData(){
    gpPY:headerIndex("GP(PFEP) YTD PY"),
    qty:headerIndex("QTY YTD"),
    qtyPY:headerIndex("QTY YTD PY"),
+   arts:headerIndex("Diff Arts YTD"),
+   artsPY:headerIndex("Diff Atrs YTD PY"),
    owner:headerIndex("SR_CustBelongTo_Code")
   };
   const isCustomerReport=customerColumns.id>=0&&customerColumns.name>=0&&customerColumns.to>=0&&customerColumns.toPY>=0&&customerColumns.gp>=0&&customerColumns.gpPY>=0;
@@ -861,11 +863,11 @@ function showData(){
     if(!id)return;
     let customer=byId.get(id);
     if(!customer){
-     customer={
+          customer={
       id,
       name:safeText(row[customerColumns.name]).trim(),
       owner:customerColumns.owner>=0?safeText(row[customerColumns.owner]).trim():"",
-      to:0,toPY:0,gp:0,gpPY:0,qty:0,qtyPY:0,sourceRows:0
+      to:0,toPY:0,gp:0,gpPY:0,qty:0,qtyPY:0,arts:0,artsPY:0,sourceRows:0
      };
      byId.set(id,customer);
     }
@@ -876,6 +878,8 @@ function showData(){
     customer.gpPY+=num("gpPY");
     customer.qty+=num("qty");
     customer.qtyPY+=num("qtyPY");
+    customer.arts+=num("arts");
+    customer.artsPY+=num("artsPY");
     customer.sourceRows++;
    });
 
@@ -1072,9 +1076,11 @@ function showData(){
       ["GP% YTD",pct(currentMargin)],
       ["GP% PY",pct(previousMargin)],
       ["Промяна на GP%",percentagePoints(marginDelta)],
-      ["Количество YTD",fmt(c.qty)],
+            ["Количество YTD",fmt(c.qty)],
       ["Количество PY",fmt(c.qtyPY)],
-      ["Промяна на количествата",signedCount(quantityDelta)]
+      ["Промяна на количествата",signedCount(quantityDelta)],
+      ["Различни артикули YTD · сбор по редове",fmt(c.arts)],
+      ["Различни артикули PY · сбор по редове",fmt(c.artsPY)]
      ]);
 
      addFacts("Оценка на развитието",[
