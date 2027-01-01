@@ -532,7 +532,15 @@ window.wurthReps=function(container,headers,rows){
         return;
        }
 
-       const growth=x.py!==0?(x.to/x.py-1)*100:null;
+              const growth=x.py!==0?(x.to/x.py-1)*100:null;
+       const marginPY=hasGpPY&&x.py>0?x.gpPY/x.py:null;
+       const gpDelta=hasGpPY?x.gp-x.gpPY:null;
+       const marginDelta=margin!==null&&marginPY!==null
+        ?(margin-marginPY)*100:null;
+       const quantityDelta=hasQty?x.qty-x.qtyPY:null;
+
+       const quantityValue=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:2});
+       const signedQuantity=v=>(v>0?"+":"")+quantityValue(v);
 
        const values=[
         ["Клиент",x.name],
@@ -545,6 +553,23 @@ window.wurthReps=function(container,headers,rows){
         ["GP YTD",money(x.gp)],
         ["GP% YTD",margin===null?"—":(margin*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"]
        ];
+
+       if(hasGpPY){
+        values.push(
+         ["GP PY",money(x.gpPY)],
+         ["Промяна на GP",signed(gpDelta)],
+         ["GP% PY",marginPY===null?"—":(marginPY*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"],
+         ["Промяна на GP%",marginDelta===null?"—":(marginDelta>0?"+":"")+marginDelta.toLocaleString("bg-BG",{maximumFractionDigits:2})+" п.п."]
+        );
+       }
+
+       if(hasQty){
+        values.push(
+         ["Количество YTD",quantityValue(x.qty)],
+         ["Количество PY",quantityValue(x.qtyPY)],
+         ["Промяна на количествата",signedQuantity(quantityDelta)]
+        );
+       }
 
        const factsBox=el("div","wurth-answer-facts");
        factsBox.style.marginTop="8px";
