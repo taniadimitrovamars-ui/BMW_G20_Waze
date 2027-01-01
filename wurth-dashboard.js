@@ -1049,18 +1049,18 @@ window.wurthReps=function(container,headers,rows){
 
        const addMetricCard=(label,current,previous,change,direction,detail)=>{
         const card=el("div");
-        card.style.cssText="min-width:0;min-height:132px;box-sizing:border-box;padding:12px;border:1px solid var(--border-color,var(--border,#d1d5db));border-radius:10px;background:var(--surface)";
+                card.style.cssText="min-width:0;min-height:104px;box-sizing:border-box;padding:9px;border:1px solid var(--border-color,var(--border,#d1d5db));border-radius:10px;background:var(--surface)";
         const heading=el("div","wurth-kpi-label",label);
         const currentValue=el("div");
         currentValue.textContent=current;
-        currentValue.style.cssText="font-size:30px;font-weight:800;line-height:1.2;margin-top:7px;overflow-wrap:anywhere";
+        currentValue.style.cssText="font-size:24px;font-weight:800;line-height:1.15;margin-top:5px;overflow-wrap:anywhere";
         const previousValue=el("div");
         previousValue.textContent="Предходен период: "+previous;
-        previousValue.style.cssText="font-size:12px;color:var(--text-secondary,#64748b);margin-top:7px;overflow-wrap:anywhere";
+        previousValue.style.cssText="font-size:11px;color:var(--text-secondary,#64748b);margin-top:5px;overflow-wrap:anywhere";
         const changeValue=el("div");
         changeValue.textContent=change;
         const changeColor=direction>0?"#16a34a":direction<0?"#dc2626":"#64748b";
-        changeValue.style.cssText="font-size:12px;font-weight:700;color:"+changeColor+";margin-top:5px;overflow-wrap:anywhere";
+        changeValue.style.cssText="font-size:11px;font-weight:700;color:"+changeColor+";margin-top:3px;overflow-wrap:anywhere";
         card.append(heading,currentValue,previousValue,changeValue);
         if(detail){
          const detailValue=el("div","wurth-kpi-label",detail);
