@@ -757,10 +757,43 @@ window.wurthReps=function(container,headers,rows){
   const visible=ordered.slice(0,limit);
   more.textContent=ordered.length>limit?"Покажи всички "+ordered.length:"Показани "+visible.length+" от "+ordered.length;
   more.disabled=ordered.length<=15;
-  out.replaceChildren(...visible.map(r=>{
+    out.replaceChildren(...visible.map(r=>{
+   let riskColor="#64748b";
+   let riskBackground="rgba(100,116,139,.09)";
+   let riskLabel="НЯМА БАЗА ЗА СРАВНЕНИЕ";
+
+   if(r.py>0){
+    const growth=(r.to/r.py-1)*100;
+
+    if(growth<=-15){
+     riskColor="#dc2626";
+     riskBackground="rgba(220,38,38,.09)";
+     riskLabel="КРИТИЧЕН РИСК";
+    }else if(growth<=-10){
+     riskColor="#ea580c";
+     riskBackground="rgba(234,88,12,.09)";
+     riskLabel="ВИСОК РИСК";
+    }else if(growth<=-5){
+     riskColor="#d97706";
+     riskBackground="rgba(217,119,6,.10)";
+     riskLabel="НАБЛЮДЕНИЕ";
+    }else{
+     riskColor="#16a34a";
+     riskBackground="rgba(22,163,74,.09)";
+     riskLabel="СТАБИЛНО ПРЕДСТАВЯНЕ";
+    }
+   }
+
    const card=el("div","wurth-metric-row");
-   card.style.display="block";
+   card.style.cssText=
+    "display:block;border-left:5px solid "+riskColor+
+    ";background:"+riskBackground+";padding:10px;margin-bottom:8px";
+
    const title=el("div","wurth-metric-name","Търговец "+r.code);
+
+   const risk=el("strong","wurth-metric-name","● "+riskLabel);
+   risk.style.cssText="display:block;color:"+riskColor+";margin:5px 0";
+
    const facts=el("div","wurth-kpi-label",
     "Оборот "+money(r.to)+
     " · Δ "+signed(r.diff)+
@@ -769,6 +802,7 @@ window.wurthReps=function(container,headers,rows){
     " · GP% "+(r.gpPct===null?"—":(r.gpPct*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%")
    );
    facts.style.margin="4px 0 6px";
+
    const customerFacts=el("div","wurth-kpi-label",
     "Активни клиенти "+r.active+"/"+r.totalCustomers+
     " · без текущ оборот "+r.noSales+
