@@ -634,10 +634,11 @@ window.wurthReps=function(container,headers,rows){
         }
        }
 
-       const assessmentBox=el("div","wurth-answer-facts");
-       assessmentBox.style.marginTop="8px";
+              const assessmentBox=el("div");
+       assessmentBox.style.cssText="grid-column:1 / -1;display:block;width:100%;box-sizing:border-box;margin-top:8px";
 
        const assessmentFact=el("div","wurth-answer-fact");
+       assessmentFact.style.cssText="display:flex;flex-direction:column;gap:6px;width:100%;box-sizing:border-box";
        assessmentFact.append(
         el("span","wurth-kpi-label","Автоматична оценка"),
         el("strong","wurth-kpi-value",assessmentTitle)
@@ -645,14 +646,15 @@ window.wurthReps=function(container,headers,rows){
        assessmentBox.append(assessmentFact);
 
        const assessmentNote=el("div","wurth-kpi-label",assessmentDetail);
-       assessmentNote.style.marginTop="4px";
+       assessmentNote.style.cssText="margin-top:8px;line-height:1.5;white-space:normal;overflow-wrap:anywhere";
        assessmentBox.append(assessmentNote);
 
        const assessmentThreshold=el("div","wurth-kpi-label",
         "Критерии: оборот ±5% · GP% ±0,5 процентни пункта."
        );
-       assessmentThreshold.style.marginTop="4px";
+       assessmentThreshold.style.cssText="margin-top:6px;line-height:1.5;white-space:normal";
        assessmentBox.append(assessmentThreshold);
+
        factsBox.append(assessmentBox);
 profile.replaceChildren(factsBox);
       });
