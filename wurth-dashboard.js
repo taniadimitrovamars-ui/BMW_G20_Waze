@@ -502,21 +502,11 @@ window.wurthReps=function(container,headers,rows){
  const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
 
- const actionPlanReps=[...new Set(actionPlan.map(x=>x.rep))]
-  .sort((a,b)=>a.localeCompare(b,"bg"));
-
- const actionPlanFilter=el("select");
+  const actionPlanFilter=el("input");
+ actionPlanFilter.type="search";
+ actionPlanFilter.placeholder="🔍 Въведи номер на търговец...";
+ actionPlanFilter.setAttribute("aria-label","Търсене по номер на търговец");
  actionPlanFilter.style.cssText="width:100%;margin:5px 0 10px";
-
- const allRepsOption=el("option","","Всички търговци");
- allRepsOption.value="";
- actionPlanFilter.append(allRepsOption);
-
- actionPlanReps.forEach(code=>{
-  const option=el("option","","Търговец "+code);
-  option.value=code;
-  actionPlanFilter.append(option);
- });
 
  const riskLegend=el("div");
  riskLegend.style.cssText="display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px";
@@ -560,9 +550,9 @@ window.wurthReps=function(container,headers,rows){
  const renderActionPlan=()=>{
   actionPlanPanel.replaceChildren();
 
-  const selectedRep=actionPlanFilter.value;
+    const selectedRep=actionPlanFilter.value.trim().toLowerCase();
   const filteredPlan=actionPlan.filter(item=>
-   !selectedRep||item.rep===selectedRep
+   !selectedRep||String(item.rep||"").toLowerCase().includes(selectedRep)
   );
 
   const note=el(
@@ -692,7 +682,7 @@ window.wurthReps=function(container,headers,rows){
   actionPlanPanel.append(copy);
  };
 
- actionPlanFilter.addEventListener("change",renderActionPlan);
+  actionPlanFilter.addEventListener("input",renderActionPlan);
 
  actionPlanButton.addEventListener("click",()=>{
   const opened=actionPlanPanel.style.display!=="block";
