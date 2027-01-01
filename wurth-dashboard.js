@@ -995,7 +995,20 @@ window.wurthReps=function(container,headers,rows){
   sort.append(option);
  });
  controls.append(search,sort);
- box.append(el("div","wurth-subheading","РЕЗУЛТАТИ ПО ТЪРГОВЕЦ"),controls);
+  const repsToggle=el("button","btn secondary small","РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾");
+ repsToggle.type="button";
+ repsToggle.style.cssText="width:100%;text-align:left;margin-top:12px";
+ const repsPanel=el("div");
+ repsPanel.style.display="none";
+ repsToggle.addEventListener("click",()=>{
+  const opened=repsPanel.style.display==="none";
+  repsPanel.style.display=opened?"block":"none";
+  repsToggle.textContent=opened
+   ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▴"
+   :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾";
+ });
+ box.append(repsToggle,repsPanel);
+ repsPanel.append(controls);
 
  const out=el("div","wurth-metric-list");
  out.style.marginTop="8px";
@@ -1465,14 +1478,14 @@ profile.replaceChildren(identityBox,factsBox);
  };
  search.addEventListener("input",draw);
  sort.addEventListener("change",draw);
- box.append(out,more);
+  repsPanel.append(out,more);
  draw();
 
   const footer=el("div","wurth-kpi-label",
   "Обхват: "+all.length+" кода на търговци · "+totalCustomers+" клиентски връзки · "+totalRows+" отчетни реда. Данните са от текущия файл."
  );
  footer.style.marginTop="10px";
- box.append(footer);
+  repsPanel.append(footer);
  container.prepend(box);
 };
 
