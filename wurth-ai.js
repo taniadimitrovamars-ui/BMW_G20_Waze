@@ -1102,8 +1102,15 @@ if(/колко реда|брой редове|записа|клиента общ
  });
 
  ui.clear.addEventListener("click",reset);
- const npfButton=el("button","btn secondary small","NoProductFamily: изключен");
+  const npfButton=el("button","btn secondary small","NoProductFamily: изключен");
  npfButton.type="button";
+ npfButton.style.setProperty("background-color","#2563eb","important");
+ npfButton.style.setProperty("color","#ffffff","important");
+ npfButton.style.setProperty("border-color","#1d4ed8","important");
+ npfButton.style.setProperty("border-radius","9px","important");
+ npfButton.style.setProperty("font-weight","700","important");
+ npfButton.style.setProperty("box-shadow","0 2px 5px rgba(37,99,235,.22)","important");
+ npfButton.style.setProperty("cursor","pointer","important");
  ui.summary.before(npfButton);
  npfButton.addEventListener("click",()=>{
   state.includeNoPF=!state.includeNoPF;
