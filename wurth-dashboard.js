@@ -196,15 +196,45 @@ window.wurthDashboard=function(container,headers,rows){
 
  const box=el("div");
 
+  const gpPYIndex=col("GP(PFEP) YTD PY");
+ const gpPY=gpPYIndex>=0?sum(gpPYIndex):0;
+ const qtyIndex=col("QTY YTD"),qtyPYIndex=col("QTY YTD PY");
+ const qty=qtyIndex>=0?sum(qtyIndex):0;
+ const qtyPY=qtyPYIndex>=0?sum(qtyPYIndex):0;
+ const growth=(current,previous)=>previous!==0?current/previous-1:null;
+ const margin=to!==0?gp/to:null;
+ const marginPY=py!==0&&gpPYIndex>=0?gpPY/py:null;
+ const marginChange=margin!==null&&marginPY!==null?(margin-marginPY)*100:null;
+
  const kpis=el("div","wurth-answer-facts");
  kpis.style.margin="13px 0";
- [["Оборот YTD",money(to)],["Ръст спрямо предходна година",py?signed(to/py-1,pct):"—"],["GP YTD",money(gp)],["GP%",pct(to?gp/to:null)]].forEach(([label,value])=>{
+
+ const metrics=[
+  ["ОБОРОТ · 2026",money(to),"2025: "+money(py),"Δ "+signed(to-py,money)+" · "+pct(growth(to,py)),to-py],
+  ["БРУТНА ПЕЧАЛБА · 2026",money(gp),"2025: "+money(gpPY),"Δ "+signed(gp-gpPY,money)+" · "+pct(growth(gp,gpPY)),gp-gpPY],
+  ["ПРЕТЕГЛЕН GP% · 2026",pct(margin),"2025: "+pct(marginPY),"Δ "+(marginChange===null?"—":(marginChange>0?"+":"")+marginChange.toLocaleString("bg-BG",{maximumFractionDigits:1})+" п.п."),marginChange],
+  ["КОЛИЧЕСТВО · 2026",qty.toLocaleString("bg-BG",{maximumFractionDigits:0}),"2025: "+qtyPY.toLocaleString("bg-BG",{maximumFractionDigits:0}),"Δ "+(qty-qtyPY>0?"+":"")+(qty-qtyPY).toLocaleString("bg-BG",{maximumFractionDigits:0})+" · "+pct(growth(qty,qtyPY)),qty-qtyPY]
+ ];
+
+ metrics.forEach(([label,value,detail,change,delta])=>{
   const card=el("div","wurth-kpi");
   const strong=el("strong","wurth-kpi-value",value);
   strong.style.fontSize="17px";
-  card.append(el("span","wurth-kpi-label",label),strong);
+
+  const detailNode=el("span","wurth-kpi-label",detail);
+  detailNode.style.display="block";
+  detailNode.style.marginTop="3px";
+
+  const changeNode=el("span","wurth-kpi-label",change);
+  changeNode.style.display="block";
+  changeNode.style.marginTop="3px";
+  changeNode.style.fontWeight="800";
+  changeNode.style.color=delta===null?"var(--muted)":delta>=0?"var(--good)":"var(--danger)";
+
+  card.append(el("span","wurth-kpi-label",label),strong,detailNode,changeNode);
   kpis.append(card);
  });
+
  box.append(kpis);
 
  const section=(title,items,value,text,color)=>{
