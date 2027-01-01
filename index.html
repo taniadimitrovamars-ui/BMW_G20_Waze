@@ -2611,6 +2611,62 @@ html[data-theme="light"] #screen-garage .stat{
  border-radius:9px;
  background:var(--surface);
 }
+.wurth-answer-fact{
+ padding:9px;
+ border-radius:9px;
+ background:var(--surface);
+}
+
+.wurth-customer-comparison-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;
+}
+
+.wurth-customer-comparison{
+ min-width:0;
+ padding:10px;
+ border:1px solid var(--border);
+ border-radius:11px;
+ background:var(--surface-2);
+ display:flex;
+ flex-direction:column;
+ gap:4px;
+}
+
+.wurth-customer-comparison-label{
+ color:var(--muted);
+ font-size:10px;
+ font-weight:800;
+}
+
+.wurth-customer-current{
+ font-size:clamp(17px,4.6vw,22px);
+ line-height:1.2;
+ font-weight:950;
+ overflow-wrap:anywhere;
+}
+
+.wurth-customer-previous{
+ color:var(--muted);
+ font-size:10px;
+ overflow-wrap:anywhere;
+}
+
+.wurth-customer-delta{
+ margin-top:3px;
+ font-size:10px;
+ font-weight:900;
+ overflow-wrap:anywhere;
+}
+
+.wurth-customer-delta.good{color:var(--good)}
+.wurth-customer-delta.bad{color:var(--danger)}
+.wurth-customer-delta.neutral{color:var(--muted)}
+
+@media(max-width:380px){
+ .wurth-customer-comparison-grid{grid-template-columns:1fr}
+}
 
 .wurth-answer-note{
  margin:12px 0 0;
