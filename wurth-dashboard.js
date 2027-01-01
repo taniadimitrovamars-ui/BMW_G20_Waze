@@ -503,6 +503,41 @@ window.wurthReps=function(container,headers,rows){
      customerList.replaceChildren(...filtered.map(x=>{
       const delta=x.to-x.py;
       const margin=x.to>0?x.gp/x.to:null;
+      const customerGrowth=x.py>0?(x.to/x.py-1)*100:null;
+      const repMargin=r.to>0?r.gp/r.to:null;
+
+      let opportunityTitle="";
+      let opportunityAction="";
+      let opportunityPriority="";
+
+      if(x.py>0&&x.to<=0){
+       opportunityPriority="КРИТИЧЕН ПРИОРИТЕТ";
+       opportunityTitle="Клиент без текущ оборот";
+       opportunityAction="Свържи се с клиента и установи причината за загубения оборот.";
+      }else if(customerGrowth!==null&&customerGrowth<=-20){
+       opportunityPriority="ВИСОК ПРИОРИТЕТ";
+       opportunityTitle="Съществен спад на оборота";
+       opportunityAction="Провери кои покупки са намалели и изготви план за възстановяване.";
+      }else if(margin!==null&&repMargin!==null&&margin<repMargin*0.8){
+       opportunityPriority="ВЪЗМОЖНОСТ ЗА GP";
+       opportunityTitle="GP% под нивото на търговеца";
+       opportunityAction="Прегледай цените, отстъпките и продуктовия микс.";
+      }else if(x.to>x.py){
+       opportunityPriority="ВЪЗМОЖНОСТ ЗА РАЗВИТИЕ";
+       opportunityTitle="Клиент с растящ оборот";
+       opportunityAction="Потърси възможност за надграждане на текущия бизнес.";
+      }else{
+       opportunityPriority="ЗАДЪРЖАНЕ";
+       opportunityTitle="Поддържане на клиента";
+       opportunityAction="Планирай контакт и следи развитието на оборота и GP%.";
+      }
+
+      const opportunity=el("div","wurth-kpi-label");
+      opportunity.style.cssText="margin:7px 0;padding:9px;border-radius:8px;background:var(--surface-2);white-space:normal;line-height:1.5";
+      opportunity.append(
+       el("strong","wurth-metric-name",opportunityPriority+" · "+opportunityTitle),
+       el("div","wurth-kpi-label",opportunityAction)
+      );
 
       const item=el("div","wurth-metric-row");
       item.style.display="block";
@@ -659,7 +694,7 @@ window.wurthReps=function(container,headers,rows){
 profile.replaceChildren(factsBox);
       });
 
-      item.append(name,metrics,profileButton,profile);
+            item.append(name,metrics,opportunity,profileButton,profile);
       return item;
      }));
     };
