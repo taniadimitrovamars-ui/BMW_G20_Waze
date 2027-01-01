@@ -317,9 +317,15 @@ const read=(row,index)=>index>=0?num(row[index]):null;
   const name=String(r[c.name]??"").trim();
   const to=read(r,c.to),py=read(r,c.py);
   const gp=read(r,c.gp),gpPY=read(r,c.gpPY);
-  const qty=read(r,c.qty),qtyPY=read(r,c.qtyPY);
-    const marginYTD=read(r,c.margin);
-  const marginPY=read(r,c.marginPY);
+    const qty=read(r,c.qty),qtyPY=read(r,c.qtyPY);
+  const readPercent=(row,index)=>{
+   if(index<0)return null;
+   const raw=row[index];
+   if(raw===null||raw===undefined||String(raw).trim()===""||String(raw).trim()==="-")return null;
+   return num(raw);
+  };
+  const marginYTD=readPercent(r,c.margin);
+  const marginPY=readPercent(r,c.marginPY);
 
   return {
    code:c.code>=0?String(r[c.code]??"").trim():"",
@@ -1760,7 +1766,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
 
  const kpiData=[
   ["ОБОРОТ YTD",money(total.to)],
-  ["РЪСТ СПРЯМО PY",total.py!==0?signed(change(total.to,total.py))+"%":"—"],
+  ["РЪСТ СПРЯМО PY",total.py!==0?signed(change(total.to,total.py)*100)+"%":"—"],
   ["GP YTD",money(total.gp)],
   ["ПРЕТЕГЛЕН GP%",percent(total.to!==0?total.gp/total.to:null)],
   ["УНИКАЛНИ КЛИЕНТИ",customerValues.length.toLocaleString("bg-BG")],
