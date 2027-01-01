@@ -1546,9 +1546,9 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  const money=value=>value.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
  const percent=value=>value===null?"—":(value*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%";
  const signed=value=>(value>0?"+":"")+value.toLocaleString("bg-BG",{maximumFractionDigits:1});
- const change=(current,previous)=>{
+  const change=(current,previous)=>{
   if(previous===0)return null;
-  return (current/previous-1)*100;
+  return current/previous-1;
  };
  const marginDelta=rep=>rep.margin!==null&&rep.marginPY!==null
   ?(rep.margin-rep.marginPY)*100
