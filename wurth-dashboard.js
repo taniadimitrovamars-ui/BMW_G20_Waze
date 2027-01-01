@@ -167,7 +167,7 @@ window.wurthDashboard=function(container,headers,rows){
   arts:col("Diff Arts YTD"),
   artsPY:col("Diff Atrs YTD PY"),
   cust:col("Dev Cust"),
-  picks:col("Picks")
+  picks:col("Picks YTD")
  };
  if(col("CustomerId")>=0&&col("SR_CustBelongTo_Code")>=0){window.wurthReps?.(container,headers,rows);return;}
  if(c.name<0||c.to<0||c.py<0||c.gp<0)return;
@@ -306,7 +306,8 @@ window.wurthDashboard=function(container,headers,rows){
   catch{report.textContent="Неуспешно копиране";}
  });
  box.append(report);
- const read=(row,index)=>index>=0?num(row[index]):null;
+  {
+const read=(row,index)=>index>=0?num(row[index]):null;
  const groups=rows.map(r=>{
   const name=String(r[c.name]??"").trim();
   const to=read(r,c.to),py=read(r,c.py);
@@ -471,6 +472,8 @@ window.wurthDashboard=function(container,headers,rows){
   }
 
   box.append(tableSection);
+
+ }
 
  container.prepend(box);
 };
