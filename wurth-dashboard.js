@@ -327,10 +327,12 @@ window.wurthReps=function(container,headers,rows){
  const pct=(a,b)=>b!==0?(a/b*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%":"—";
  const changePct=(now,old)=>old!==0?pct(now-old,old):"—";
 
+  const tradeYugCodes=new Set(["2097","2091","2018","2038","2015","4006"]);
  const reps=new Map();
  let totalRows=0;
  rows.forEach(r=>{
-  const code=String(r[c.rep]??"").trim()||"Без код";
+  const code=String(r[c.rep]??"").trim();
+  if(!tradeYugCodes.has(code))return;
   let rep=reps.get(code);
   if(!rep){
    rep={code,to:0,py:0,gp:0,customers:new Map()};
