@@ -248,15 +248,21 @@ window.wurthDashboard=function(container,headers,rows){
 
 window.wurthReps=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
- const c={
+  const c={
   rep:col("SR_CustBelongTo_Code"),
   id:col("CustomerId"),
   name:col("CustomerName"),
   to:col("TO YTD"),
   py:col("TO YTD PY"),
-  gp:col("GP(PFEP) YTD")
+  gp:col("GP(PFEP) YTD"),
+  gpPY:col("GP(PFEP) YTD PY"),
+  qty:col("QTY YTD"),
+  qtyPY:col("QTY YTD PY")
  };
- if(Object.values(c).some(i=>i<0))return;
+ if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
+
+ const hasGpPY=c.gpPY>=0;
+ const hasQty=c.qty>=0&&c.qtyPY>=0;
 
  const num=v=>{
   if(typeof v==="number")return Number.isFinite(v)?v:0;
@@ -297,14 +303,28 @@ window.wurthReps=function(container,headers,rows){
   totalRows++;
   const id=String(r[c.id]??"").trim();
   if(!id||id==="-")return;
-  let customer=rep.customers.get(id);
+    let customer=rep.customers.get(id);
   if(!customer){
-   customer={id,name:String(r[c.name]??"").trim()||("Клиент "+id),to:0,py:0,gp:0};
+   customer={
+    id,
+    name:String(r[c.name]??"").trim()||("Клиент "+id),
+    to:0,
+    py:0,
+    gp:0,
+    gpPY:0,
+    qty:0,
+    qtyPY:0
+   };
    rep.customers.set(id,customer);
   }
   customer.to+=to;
   customer.py+=py;
   customer.gp+=gp;
+  if(hasGpPY)customer.gpPY+=num(r[c.gpPY]);
+  if(hasQty){
+   customer.qty+=num(r[c.qty]);
+   customer.qtyPY+=num(r[c.qtyPY]);
+  }
  });
 
  const all=[...reps.values()].filter(r=>r.to!==0||r.py!==0||r.gp!==0);
@@ -514,26 +534,12 @@ window.wurthReps=function(container,headers,rows){
 
        const growth=x.py!==0?(x.to/x.py-1)*100:null;
 
-              const turnoverBox=el("div");
-       turnoverBox.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px";
-
-       [
-        ["Оборот YTD",money(x.to)],
-        ["Оборот PY",money(x.py)]
-       ].forEach(([label,value])=>{
-        const fact=el("div","wurth-answer-fact");
-        fact.style.display="block";
-        fact.append(
-         el("span","wurth-kpi-label",label),
-         el("strong","wurth-kpi-value",value)
-        );
-        turnoverBox.append(fact);
-       });
-
        const values=[
         ["Клиент",x.name],
         ["CustomerId",x.id],
         ["Търговец",r.code],
+        ["Оборот YTD",money(x.to)],
+        ["Оборот PY",money(x.py)],
         ["Промяна на оборота",signed(delta)],
         ["Ръст на оборота",growth===null?"—":growth.toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"],
         ["GP YTD",money(x.gp)],
@@ -552,7 +558,7 @@ window.wurthReps=function(container,headers,rows){
         factsBox.append(fact);
        });
 
-       profile.replaceChildren(turnoverBox,factsBox);
+       profile.replaceChildren(factsBox);
       });
 
       item.append(name,metrics,profileButton,profile);
