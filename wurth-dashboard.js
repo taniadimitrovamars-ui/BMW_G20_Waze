@@ -155,19 +155,24 @@ window.wurthFocus=function(groups,avgGp){
 
 window.wurthDashboard=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
-  const c={
+    const c={
   code:col("ProductFamilyCode"),
   name:col("ProductFamily"),
   to:col("TO YTD"),
   py:col("TO YTD PY"),
   gp:col("GP(PFEP) YTD"),
   gpPY:col("GP(PFEP) YTD PY"),
+  margin:col("GP(PFEP)% YTD"),
+  marginPY:col("GP(PFEP)% YTD PY"),
   qty:col("QTY YTD"),
   qtyPY:col("QTY YTD PY"),
   arts:col("Diff Arts YTD"),
   artsPY:col("Diff Atrs YTD PY"),
   cust:col("Dev Cust"),
-  picks:col("Picks YTD")
+  custYTD:col("Diff Cust YTD"),
+  custPY:col("Diff Cust YTD PY"),
+  picks:col("Picks YTD"),
+  picksPY:col("Picks YTD PY")
  };
  if(col("CustomerId")>=0&&col("SR_CustBelongTo_Code")>=0){window.wurthReps?.(container,headers,rows);return;}
  if(c.name<0||c.to<0||c.py<0||c.gp<0)return;
@@ -313,6 +318,9 @@ const read=(row,index)=>index>=0?num(row[index]):null;
   const to=read(r,c.to),py=read(r,c.py);
   const gp=read(r,c.gp),gpPY=read(r,c.gpPY);
   const qty=read(r,c.qty),qtyPY=read(r,c.qtyPY);
+    const marginYTD=read(r,c.margin);
+  const marginPY=read(r,c.marginPY);
+
   return {
    code:c.code>=0?String(r[c.code]??"").trim():"",
    name,to,toPY:py,
@@ -320,11 +328,18 @@ const read=(row,index)=>index>=0?num(row[index]):null;
    growth:to!==null&&py!==null&&py!==0?to/py-1:null,
    gp,gpPY,
    margin:to!==null&&to!==0&&gp!==null?gp/to:null,
+   marginYTD,
+   marginPY,
+   marginChange:marginYTD!==null&&marginPY!==null
+    ?(marginYTD-marginPY)*100:null,
    qty,qtyPY,
    qtyDiff:qty!==null&&qtyPY!==null?qty-qtyPY:null,
    arts:read(r,c.arts),artsPY:read(r,c.artsPY),
    custDev:read(r,c.cust),
-   picks:read(r,c.picks)
+   custYTD:read(r,c.custYTD),
+   custPY:read(r,c.custPY),
+   picks:read(r,c.picks),
+   picksPY:read(r,c.picksPY)
   };
  }).filter(g=>g.name&&g.name!=="-"&&g.name.toLowerCase()!=="noproductfamily");
  const specialRows=rows.filter(r=>{
@@ -400,7 +415,7 @@ const read=(row,index)=>index>=0?num(row[index]):null;
   const table=el("table");
   table.style.cssText="width:100%;min-width:1280px;border-collapse:collapse;font-size:12px";
   const thead=el("thead"),headRow=el("tr");
-  const columns=[
+    const columns=[
    "Продуктово семейство",
    "Оборот YTD",
    "Оборот PY",
@@ -408,12 +423,16 @@ const read=(row,index)=>index>=0?num(row[index]):null;
    "GP YTD",
    "GP PY",
    "GP% YTD",
+   "GP% PY",
+   "Δ GP% п.п.",
    "Количество YTD",
    "Количество PY",
    "Diff Arts YTD",
    "Diff Arts PY",
-   "Dev Cust",
-   "Picks"
+   "Diff Cust YTD",
+   "Diff Cust PY",
+   "Picks YTD",
+   "Picks PY"
   ];
   columns.forEach((label,index)=>{
    const th=el("th","",label);
@@ -446,20 +465,26 @@ const read=(row,index)=>index>=0?num(row[index]):null;
    tbody.replaceChildren();
    visible.forEach(g=>{
     const tr=el("tr");
-    const cells=[
+        const cells=[
      g.name,
      g.to===null?"—":money(g.to),
      g.toPY===null?"—":money(g.toPY),
      pct(g.growth),
      g.gp===null?"—":money(g.gp),
      g.gpPY===null?"—":money(g.gpPY),
-     pct(g.margin),
+     pct(g.marginYTD),
+     pct(g.marginPY),
+     g.marginChange===null?"—":
+      (g.marginChange>0?"+":"")+
+      g.marginChange.toLocaleString("bg-BG",{maximumFractionDigits:2})+" п.п.",
      formatNumber(g.qty),
      formatNumber(g.qtyPY),
      formatNumber(g.arts),
      formatNumber(g.artsPY),
-     formatNumber(g.custDev),
-     formatNumber(g.picks)
+     formatNumber(g.custYTD),
+     formatNumber(g.custPY),
+     formatNumber(g.picks),
+     formatNumber(g.picksPY)
     ];
     cells.forEach((value,index)=>{
      const td=el("td","",value);
