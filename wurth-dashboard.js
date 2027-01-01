@@ -583,7 +583,77 @@ window.wurthReps=function(container,headers,rows){
         factsBox.append(fact);
        });
 
-       profile.replaceChildren(factsBox);
+              let assessmentTitle="";
+       let assessmentDetail="";
+
+       if(growth===null){
+        assessmentTitle="Няма база за сравнение";
+        assessmentDetail="Липсват данни за предходния период.";
+       }else if(!hasGpPY||marginDelta===null){
+        if(growth>=5){
+         assessmentTitle="Растящ клиент";
+        }else if(growth<=-5){
+         assessmentTitle="Клиент със спад";
+        }else{
+         assessmentTitle="Относително стабилен клиент";
+        }
+        assessmentDetail="Оценката е само по оборот, тъй като липсват сравними данни за GP%.";
+       }else{
+        const turnoverUp=growth>=5;
+        const turnoverDown=growth<=-5;
+        const marginUp=marginDelta>=0.5;
+        const marginDown=marginDelta<=-0.5;
+
+        if(turnoverUp&&marginUp){
+         assessmentTitle="Растеж и подобрен марж";
+         assessmentDetail="Оборотът и GP% се подобряват.";
+        }else if(turnoverUp&&marginDown){
+         assessmentTitle="Растеж със свиващ се марж";
+         assessmentDetail="Оборотът расте, но рентабилността се влошава.";
+        }else if(turnoverUp){
+         assessmentTitle="Растеж при стабилен марж";
+         assessmentDetail="Оборотът расте, а GP% е относително стабилен.";
+        }else if(turnoverDown&&marginUp){
+         assessmentTitle="Спад в оборота, подобрен марж";
+         assessmentDetail="Оборотът намалява, но GP% се подобрява.";
+        }else if(turnoverDown&&marginDown){
+         assessmentTitle="Спад в оборота и маржа";
+         assessmentDetail="Необходим е търговски анализ на клиента.";
+        }else if(turnoverDown){
+         assessmentTitle="Клиент със спад";
+         assessmentDetail="Оборотът намалява при относително стабилен марж.";
+        }else if(marginDown){
+         assessmentTitle="Свиване на маржа";
+         assessmentDetail="Оборотът е относително стабилен, но GP% се влошава.";
+        }else if(marginUp){
+         assessmentTitle="Подобрен марж";
+         assessmentDetail="Оборотът е относително стабилен, а GP% се подобрява.";
+        }else{
+         assessmentTitle="Относително стабилен клиент";
+         assessmentDetail="Няма съществена промяна в оборота и GP%.";
+        }
+       }
+
+       const assessmentBox=el("div","wurth-answer-facts");
+       assessmentBox.style.marginTop="8px";
+
+       const assessmentFact=el("div","wurth-answer-fact");
+       assessmentFact.append(
+        el("span","wurth-kpi-label","Автоматична оценка"),
+        el("strong","wurth-kpi-value",assessmentTitle)
+       );
+       assessmentBox.append(assessmentFact);
+
+       const assessmentNote=el("div","wurth-kpi-label",assessmentDetail);
+       assessmentNote.style.marginTop="4px";
+       assessmentBox.append(assessmentNote);
+
+       const assessmentThreshold=el("div","wurth-kpi-label",
+        "Критерии: оборот ±5% · GP% ±0,5 процентни пункта."
+       );
+       assessmentThreshold.style.marginTop="4px";
+       assessmentBox.append(assessmentThreshold);
+profile.replaceChildren(factsBox);
       });
 
       item.append(name,metrics,profileButton,profile);
