@@ -1707,130 +1707,146 @@ window.wurthAreaManager=function(container,headers,rows){
   "Сравнение на оборота YTD спрямо предходния период PY. Синьо – YTD; сиво – PY."
  );
 
- const turnoverPanel=chartPanel("ОБОРОТ ПО ПОРТФЕЙЛ · EUR");
- const turnoverChart=makeSvg(600,260,"Сравнение на оборота YTD и PY по шестте портфейла");
+  const turnoverPanel=chartPanel("ОБОРОТ ПО ПОРТФЕЙЛ · EUR");
  const maxTurnover=Math.max(1,...all.flatMap(rep=>[rep.to,rep.py]));
- const chartLeft=92;
- const chartWidth=350;
- const barHeight=8;
- const rowHeight=39;
 
- all.forEach((rep,index)=>{
-  const y=14+index*rowHeight;
-  addText(turnoverChart,8,y+15,rep.code,{"font-size":12,"font-weight":700,fill:"var(--text)"});
+ all.forEach(rep=>{
+  const card=el("div");
+  card.style.cssText="padding:14px;margin:9px 0;border:1px solid var(--border);border-radius:14px;background:var(--surface);min-width:0";
 
-  const currentWidth=Math.max(0,rep.to/maxTurnover*chartWidth);
-  const previousWidth=Math.max(0,rep.py/maxTurnover*chartWidth);
+  const header=el("div");
+  header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px";
 
-  addRect(turnoverChart,chartLeft,y,currentWidth,barHeight,"#258bff",4);
-  addRect(turnoverChart,chartLeft,y+12,previousWidth,barHeight,"#77869a",4);
+  const title=el("strong","", "ТЪРГОВЕЦ "+rep.code);
+  title.style.cssText="font-size:16px;font-weight:950;letter-spacing:.3px";
 
-  addText(turnoverChart,chartLeft+chartWidth+12,y+8,money(rep.to),{
-   "font-size":10,fill:"var(--text)"
-  });
-  addText(turnoverChart,chartLeft+chartWidth+12,y+20,money(rep.py),{
-   "font-size":9
-  });
+  const growthColor=rep.growth===null?"var(--muted)":rep.growth>=0?"#28c58a":"#f06464";
+  const growthBadge=el("span","",rep.growth===null?"НЯМА БАЗА":signed(rep.growth*100)+"%");
+  growthBadge.style.cssText="flex:0 0 auto;padding:6px 10px;border-radius:999px;background:var(--surface-2);color:"+growthColor+";font-size:14px;font-weight:950";
+
+  header.append(title,growthBadge);
+
+  const addTurnoverRow=(label,value,color)=>{
+   const row=el("div");
+   row.style.cssText="margin-top:9px";
+
+   const line=el("div");
+   line.style.cssText="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px";
+
+   const caption=el("span","",label);
+   caption.style.cssText="font-size:12px;color:var(--muted);font-weight:800";
+
+   const amount=el("strong","",money(value));
+   amount.style.cssText="font-size:15px;color:var(--text);font-weight:950;text-align:right";
+
+   const track=el("div");
+   track.style.cssText="height:12px;width:100%;overflow:hidden;border-radius:999px;background:var(--surface-2)";
+
+   const fill=el("div");
+   fill.style.cssText="height:100%;width:"+Math.max(0,Math.min(100,value/maxTurnover*100))+"%;border-radius:999px;background:"+color;
+
+   track.append(fill);
+   line.append(caption,amount);
+   row.append(line,track);
+   card.append(row);
+  };
+
+  card.append(header);
+  addTurnoverRow("ТЕКУЩ ОБОРОТ · YTD",rep.to,"#258bff");
+  addTurnoverRow("ПРЕДХОДЕН ПЕРИОД · PY",rep.py,"#77869a");
+  turnoverPanel.append(card);
  });
 
- turnoverPanel.append(turnoverChart);
-
- const legend=el("div");
- legend.style.cssText="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px";
- [
-  ["#258bff","YTD"],
-  ["#77869a","PY"]
- ].forEach(([color,label])=>{
-  const item=el("span","wurth-kpi-label",label);
-  item.style.cssText="display:flex;align-items:center;gap:5px";
-  const dot=el("span");
-  dot.style.cssText="display:inline-block;width:8px;height:8px;border-radius:3px;background:"+color;
-  item.prepend(dot);
-  legend.append(item);
- });
-
- turnoverPanel.append(legend);
+ const turnoverLegend=el("div","wurth-kpi-label","Синя лента – YTD · Сива лента – PY. Дължината е спрямо най-високата стойност сред шестте портфейла.");
+ turnoverLegend.style.cssText="margin-top:9px;line-height:1.5;white-space:normal";
+ turnoverPanel.append(turnoverLegend);
  turnoverSection.append(turnoverPanel);
 
  const matrixSection=section(
   "02 · GROWTH & PROFITABILITY",
-  "Всеки портфейл се позиционира според ръста на оборота и промяната в GP%. Точките без сравнима база не се показват."
+  "Мобилен изглед на ръста на оборота и промяната в GP%. Зеленото показва подобрение, червеното – понижение."
  );
 
- const matrixPanel=chartPanel("МАТРИЦА · ОБОРОТ × GP%");
+ const matrixPanel=chartPanel("РАСТЕЖ И РЕНТАБИЛНОСТ ПО ПОРТФЕЙЛИ");
  const matrixData=all.filter(rep=>rep.growth!==null&&marginDelta(rep)!==null);
- const matrix=makeSvg(600,330,"Матрица на ръста на оборота и промяната на GP% по портфейли");
+ const maxGrowth=Math.max(1,...matrixData.map(rep=>Math.abs(rep.growth*100)));
+ const maxMargin=Math.max(1,...matrixData.map(rep=>Math.abs(marginDelta(rep))));
+
+ const makeDeltaBar=(value,max,color)=>{
+  const track=el("div");
+  track.style.cssText="position:relative;height:10px;width:100%;overflow:hidden;border-radius:999px;background:var(--surface-2)";
+
+  const center=el("span");
+  center.style.cssText="position:absolute;z-index:1;left:50%;top:0;bottom:0;width:1px;background:var(--muted)";
+
+  const width=Math.max(1,Math.min(50,Math.abs(value)/max*50));
+  const fill=el("span");
+  fill.style.cssText="position:absolute;top:0;bottom:0;width:"+width+"%;left:"+(value>=0?50:50-width)+"%;border-radius:999px;background:"+color;
+
+  track.append(fill,center);
+  return track;
+ };
 
  if(matrixData.length){
-  const left=65,top=28,width=475,height=235;
-  const maxX=Math.max(10,...matrixData.map(rep=>Math.abs(rep.growth*100)))*1.15;
-  const maxY=Math.max(2,...matrixData.map(rep=>Math.abs(marginDelta(rep))))*1.2;
-  const midX=left+width/2;
-  const midY=top+height/2;
-
-  [0,0.25,0.5,0.75,1].forEach(step=>{
-   const x=left+width*step;
-   const y=top+height*step;
-   matrix.append(svgNode("line",{
-    x1:x,y1:top,x2:x,y2:top+height,
-    stroke:"var(--border)","stroke-width":1
-   }));
-   matrix.append(svgNode("line",{
-    x1:left,y1:y,x2:left+width,y2:y,
-    stroke:"var(--border)","stroke-width":1
-   }));
-  });
-
-  matrix.append(
-   svgNode("line",{x1:midX,y1:top,x2:midX,y2:top+height,stroke:"var(--muted)","stroke-dasharray":"4 4"}),
-   svgNode("line",{x1:left,y1:midY,x2:left+width,y2:midY,stroke:"var(--muted)","stroke-dasharray":"4 4"})
-  );
-
-  addText(matrix,left+5,top+13,"СПАД · GP% ПОДОБРЕН",{"font-size":9});
-  addText(matrix,midX+8,top+13,"РЪСТ · GP% ПОДОБРЕН",{"font-size":9});
-  addText(matrix,left+5,top+height-7,"СПАД · GP% ПОНИЖЕН",{"font-size":9});
-  addText(matrix,midX+8,top+height-7,"РЪСТ · GP% ПОНИЖЕН",{"font-size":9});
-
   matrixData.forEach(rep=>{
-   const x=midX+(rep.growth*100/maxX)*(width/2);
-   const y=midY-(marginDelta(rep)/maxY)*(height/2);
-   const point=svgNode("circle",{
-    cx:x,cy:y,r:8,
-    fill:"#258bff",
-    stroke:"var(--text)",
-    "stroke-width":1.5
-   });
-   point.append(svgNode("title",{}, 
-    "Търговец "+rep.code+
-    " · ръст "+signed(rep.growth*100)+"%"+
-    " · промяна GP% "+signed(marginDelta(rep))+" п.п."
-   ));
-   matrix.append(point);
-   addText(matrix,x+11,y-9,rep.code,{
-    "font-size":11,
-    "font-weight":900,
-    fill:"var(--text)"
-   });
-  });
+   const growth=rep.growth*100;
+   const delta=marginDelta(rep);
+   const growthColor=growth>0?"#28c58a":growth<0?"#f06464":"#77869a";
+   const marginColor=delta>0?"#28c58a":delta<0?"#f06464":"#77869a";
+   const status=growth>=0&&delta>=0
+    ?"ОБОРОТ И GP% СЕ ПОДОБРЯВАТ"
+    :growth<0&&delta<0
+     ?"СПАД НА ОБОРОТА И GP%"
+     :growth>=0
+      ?"РЪСТ С НАТИСК ВЪРХУ GP%"
+      :"СПАД НА ОБОРОТА, GP% СЕ ПОДОБРЯВА";
+   const statusColor=growth>=0&&delta>=0?"#28c58a":growth<0&&delta<0?"#f06464":"#e0a33b";
 
-  addText(matrix,left+width/2,top+height+28,"ПРОМЯНА НА ОБОРОТА (%)",{
-   "font-size":10,
-   "text-anchor":"middle",
-   "font-weight":800
-  });
+   const card=el("div");
+   card.style.cssText="padding:14px;margin:9px 0;border:1px solid var(--border);border-radius:14px;background:var(--surface);min-width:0";
 
-  addText(matrix,12,top+height/2,"GP%",{
-   "font-size":10,
-   "font-weight":800
+   const header=el("div");
+   header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px";
+
+   const title=el("strong","", "ТЪРГОВЕЦ "+rep.code);
+   title.style.cssText="font-size:16px;font-weight:950";
+
+   const statusNode=el("span","",status);
+   statusNode.style.cssText="max-width:68%;padding:5px 8px;border-radius:8px;background:var(--surface-2);color:"+statusColor+";font-size:9px;font-weight:950;text-align:right;line-height:1.35";
+
+   header.append(title,statusNode);
+
+   const addMetric=(label,value,max,color,suffix)=>{
+    const metric=el("div");
+    metric.style.cssText="margin-top:11px";
+
+    const line=el("div");
+    line.style.cssText="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px";
+
+    const caption=el("span","",label);
+    caption.style.cssText="font-size:12px;color:var(--muted);font-weight:800";
+
+    const amount=el("strong","",signed(value)+suffix);
+    amount.style.cssText="font-size:18px;font-weight:950;color:"+color+";text-align:right";
+
+    line.append(caption,amount);
+    metric.append(line,makeDeltaBar(value,max,color));
+    card.append(metric);
+   };
+
+   card.append(header);
+   addMetric("ПРОМЯНА НА ОБОРОТА",growth,maxGrowth,growthColor,"%");
+   addMetric("ПРОМЯНА НА GP%",delta,maxMargin,marginColor," п.п.");
+   matrixPanel.append(card);
   });
  }else{
-  addText(matrix,300,150,"Няма достатъчно сравними данни",{
-   "font-size":13,
-   "text-anchor":"middle"
-  });
+  const empty=el("div","wurth-empty","Няма достатъчно сравними данни за ръста и GP%.");
+  matrixPanel.append(empty);
  }
 
- matrixPanel.append(matrix);
+ const matrixLegend=el("div","wurth-kpi-label","Средата на лентата е нулата. Отместване надясно означава подобрение, наляво – понижение.");
+ matrixLegend.style.cssText="margin-top:9px;line-height:1.5;white-space:normal";
+ matrixPanel.append(matrixLegend);
  matrixSection.append(matrixPanel);
 
  const healthSection=section(
