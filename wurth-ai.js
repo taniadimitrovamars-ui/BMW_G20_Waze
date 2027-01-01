@@ -13,6 +13,7 @@
  const ui={
   file:$("wurthExcelFile"),sheet:$("wurthSheetSelect"),status:$("wurthExcelStatus"),
   details:$("wurthFileDetails"),summary:$("wurthExcelSummary"),preview:$("wurthExcelPreview"),
+  quickQuestion: $("wurthQuickQuestion"),
   question:$("wurthQuestion"),answer:$("wurthAnswer"),clear:$("wurthClearFile"),ask:$("wurthAskButton")
  };
  if(!ui.file||!ui.sheet||!ui.status||!ui.summary||!ui.preview)return;
@@ -299,9 +300,90 @@
   ui.details.textContent=state.fileName+" · "+state.dataRows.length+" реда · показани първите "+Math.min(12,state.dataRows.length);
  }
 
- function showData(){
+  function renderQuickQuestions(){
+  if(!ui.quickQuestion)return;
+
+  const hasColumns=names=>names.every(name=>
+   state.headers.some(header=>
+    safeText(header).trim().toLowerCase()===name.toLowerCase()
+   )
+  );
+
+  const customerReport=hasColumns([
+   "CustomerId",
+   "CustomerName",
+   "TO YTD",
+   "TO YTD PY",
+   "GP(PFEP) YTD",
+   "GP(PFEP) YTD PY"
+  ]);
+
+  const productReport=hasColumns([
+   "ProductFamily",
+   "TO YTD",
+   "TO YTD PY",
+   "GP(PFEP) YTD",
+   "GP(PFEP) YTD PY"
+  ]);
+
+  const customerQuestions=[
+   "Обобщение на клиентската база",
+   "Топ клиенти по оборот",
+   "Топ клиенти по GP",
+   "Клиенти с най-голям спад на оборота",
+   "Клиенти с най-голям ръст на оборота",
+   "Клиенти с най-нисък GP%",
+   "Клиенти с висок риск",
+   "Клиенти без положителен оборот през YTD",
+   "Клиенти с оборот само през YTD 2026"
+  ];
+
+  const productQuestions=[
+   "Топ продуктови групи по оборот",
+   "Групи с най-висока брутна печалба",
+   "Групи с най-нисък GP%",
+   "Групи с най-голям спад на оборота",
+   "Групи с най-висок ръст на оборота",
+   "Промяна в количествата по групи",
+   "Промяна в активните клиенти по групи",
+   "Концентрация на оборота по групи"
+  ];
+
+  let questions=[];
+
+  if(customerReport){
+   questions=customerQuestions;
+  }else if(productReport){
+   questions=productQuestions;
+  }
+
+  ui.quickQuestion.replaceChildren();
+
+  if(!questions.length){
+   ui.quickQuestion.append(
+    el("option","","Няма готови въпроси за този отчет")
+   );
+   ui.quickQuestion.disabled=true;
+   return;
+  }
+
+  ui.quickQuestion.append(
+   el("option","","Избери какво да анализираш...")
+  );
+
+  questions.forEach(question=>{
+   const option=el("option","",question);
+   option.value=question;
+   ui.quickQuestion.append(option);
+  });
+
+  ui.quickQuestion.value="";
+  ui.quickQuestion.disabled=false;
+ }
+function showData(){
   renderSummary();
   renderPreview();
+  renderQuickQuestions();
   empty(ui.answer,"Задай въпрос за данните. Анализът в тази версия се изпълнява локално в браузъра.");
     setStatus("Файлът е прочетен успешно. Пропуснати редове „Общо“: "+state.skippedTotals+". Данните остават на това устройство.","good");
  }
@@ -951,6 +1033,12 @@ if(/колко реда|брой редове|записа|клиента общ
   ui.file.value="";
   ui.sheet.replaceChildren(el("option","","Избери лист"));
   ui.sheet.disabled=true;
+  if(ui.quickQuestion){
+   ui.quickQuestion.replaceChildren(
+    el("option","","Първо зареди отчет")
+   );
+   ui.quickQuestion.disabled=true;
+  }
   ui.details.textContent="Няма зареден файл.";
 
   empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
@@ -997,6 +1085,14 @@ if(/колко реда|брой редове|записа|клиента общ
 
  ui.sheet.addEventListener("change",()=>loadSheet(ui.sheet.value));
  ui.ask.addEventListener("click",parseQuestion);
+ ui.quickQuestion.addEventListener("change",()=>{
+  const question=ui.quickQuestion.value;
+
+  if(!question)return;
+
+  ui.question.value=question;
+  parseQuestion();
+ });
 
  ui.question.addEventListener("keydown",e=>{
   if(e.key==="Enter"){
