@@ -340,7 +340,31 @@ const read=(row,index)=>index>=0?num(row[index]):null;
  section("Най-голям спад на клиенти",pick(g=>g.cust<0,(a,b)=>a.cust-b.cust,5),g=>g.cust,g=>g.cust+" клиента","var(--warn)");
   const tableSection=el("div");
   tableSection.style.marginTop="18px";
-  tableSection.append(el("div","wurth-subheading","ВСИЧКИ ПРОДУКТОВИ СЕМЕЙСТВА · "+groups.length));
+    const toggle=el("button","wurth-subheading","▸ ПРОДУКТОВИ СЕМЕЙСТВА · "+groups.length);
+  toggle.type="button";
+  toggle.style.setProperty("width","100%");
+  toggle.style.setProperty("display","block");
+  toggle.style.setProperty("text-align","left");
+  toggle.style.setProperty("padding","12px 14px");
+  toggle.style.setProperty("margin","0");
+  toggle.style.setProperty("border-radius","10px");
+
+  toggle.setAttribute("aria-expanded","false");
+
+  const panel=el("div");
+  panel.hidden=true;
+  panel.style.marginTop="10px";
+
+  toggle.addEventListener("click",()=>{
+   const expanded=toggle.getAttribute("aria-expanded")==="true";
+
+   toggle.setAttribute("aria-expanded",String(!expanded));
+   panel.hidden=expanded;
+
+   toggle.textContent=(expanded?"▸ ":"▾ ")+"ПРОДУКТОВИ СЕМЕЙСТВА · "+groups.length;
+  });
+
+  tableSection.append(toggle,panel);
 
   const controls=el("div");
   controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
@@ -365,11 +389,11 @@ const read=(row,index)=>index>=0?num(row[index]):null;
   });
   sort.value="to";
   controls.append(search,sort);
-  tableSection.append(controls);
+    panel.append(controls);
 
   const countLabel=el("div","muted","Показани "+groups.length+" от "+groups.length+" продуктови семейства");
   countLabel.style.margin="4px 0 8px";
-  tableSection.append(countLabel);
+    panel.append(countLabel);
 
   const tableWrap=el("div");
   tableWrap.style.cssText="width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:10px";
@@ -400,7 +424,7 @@ const read=(row,index)=>index>=0?num(row[index]):null;
   const tbody=el("tbody");
   table.append(thead,tbody);
   tableWrap.append(table);
-  tableSection.append(tableWrap);
+    panel.append(tableWrap);
 
   const formatNumber=value=>value===null||value===undefined?"—":value.toLocaleString("bg-BG",{maximumFractionDigits:0});
   const sorters={
@@ -468,7 +492,7 @@ const read=(row,index)=>index>=0?num(row[index]):null;
     special.append(line);
    });
    special.append(el("div","muted","Специалните редове не участват в класацията на продуктовите семейства."));
-   tableSection.append(special);
+      panel.append(special);
   }
 
   box.append(tableSection);
