@@ -538,6 +538,73 @@ window.wurthReps=function(container,headers,rows){
        el("strong","wurth-metric-name",opportunityPriority+" · "+opportunityTitle),
        el("div","wurth-kpi-label",opportunityAction)
       );
+      const marginPY=hasGpPY&&x.py>0?x.gpPY/x.py:null;
+      const marginDelta=margin!==null&&marginPY!==null
+       ?(margin-marginPY)*100:null;
+
+      const quantityGrowth=hasQty&&x.qtyPY>0
+       ?(x.qty/x.qtyPY-1)*100:null;
+
+      const riskSignals=[];
+      let riskLevel="СТАБИЛЕН КЛИЕНТ";
+      let riskAction="Продължи редовното проследяване на клиента.";
+
+      if(x.py>0&&x.to<=0){
+       riskLevel="КРИТИЧЕН РИСК";
+       riskSignals.push("100% спад на оборота · загубени "+money(x.py));
+       riskAction="Незабавен контакт с клиента и план за възстановяване.";
+      }else if(customerGrowth!==null&&customerGrowth<=-15){
+       riskLevel="ВИСОК РИСК";
+       riskSignals.push(
+        "Спад на оборота "+Math.abs(customerGrowth).toFixed(1)+"% · загубени "+money(x.py-x.to)
+       );
+       riskAction="Приоритетна среща с клиента и конкретен план за възстановяване.";
+      }else if(customerGrowth!==null&&customerGrowth<=-10){
+       riskLevel="СРЕДЕН РИСК";
+       riskSignals.push(
+        "Спад на оборота "+Math.abs(customerGrowth).toFixed(1)+"% · загубени "+money(x.py-x.to)
+       );
+       riskAction="Свържи се с клиента и установи причините за спада.";
+      }else if(customerGrowth!==null&&customerGrowth<=-5){
+       riskLevel="НАБЛЮДЕНИЕ";
+       riskSignals.push(
+        "Спад на оборота "+Math.abs(customerGrowth).toFixed(1)+"% · загубени "+money(x.py-x.to)
+       );
+       riskAction="Проследи следващите покупки и развитието на клиента.";
+      }
+
+      if(marginDelta!==null&&marginDelta<=-0.5){
+       riskSignals.push(
+        "GP% е намалял с "+Math.abs(marginDelta).toFixed(2)+" процентни пункта"
+       );
+      }
+
+      if(quantityGrowth!==null&&quantityGrowth<=-20){
+       riskSignals.push(
+        "Количествата са намалели с "+Math.abs(quantityGrowth).toFixed(1)+"%"
+       );
+      }
+
+      if(riskSignals.length&&riskLevel==="СТАБИЛЕН КЛИЕНТ"){
+       riskLevel="РИСК ЗА GP / ПОТРЕБЛЕНИЕ";
+       riskAction="Провери цените, продуктовия микс и причините за намаленото потребление.";
+      }
+
+      if(customerGrowth===null&&riskSignals.length===0){
+       riskLevel="НЯМА БАЗА ЗА СРАВНЕНИЕ";
+       riskAction="Необходим е следващ сравним отчет.";
+      }
+
+      const riskBox=el("div","wurth-kpi-label");
+      riskBox.style.cssText="margin:7px 0;padding:9px;border-radius:8px;background:var(--surface-2);white-space:normal;line-height:1.5";
+
+      riskBox.append(
+       el("strong","wurth-metric-name","CUSTOMER RISK · "+riskLevel),
+       el("div","wurth-kpi-label",
+        riskSignals.length?riskSignals.join(" · "):"Не са установени съществени рискови сигнали."
+       ),
+       el("div","wurth-kpi-label",riskAction)
+      );
 
       const item=el("div","wurth-metric-row");
       item.style.display="block";
