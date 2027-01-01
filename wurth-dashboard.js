@@ -761,7 +761,7 @@ window.wurthReps=function(container,headers,rows){
 profile.replaceChildren(factsBox);
       });
 
-            item.append(name,metrics,opportunity,profileButton,profile);
+                  item.append(name,metrics,opportunity,riskBox,profileButton,profile);
       return item;
      }));
     };
