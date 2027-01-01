@@ -653,6 +653,7 @@ window.wurthReps=function(container,headers,rows){
        );
        assessmentThreshold.style.marginTop="4px";
        assessmentBox.append(assessmentThreshold);
+       factsBox.append(assessmentBox);
 profile.replaceChildren(factsBox);
       });
 
