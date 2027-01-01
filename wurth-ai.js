@@ -872,11 +872,11 @@
    }else if(/ръст|растеж|увелич|положител/.test(q)){
     result.append(el("div","wurth-answer-title","КЛИЕНТИ С НАЙ-ГОЛЯМ РЪСТ НА ОБОРОТА"));
     addSection("Положителна промяна в стойност",growing,c=>signedMoney(change(c))+" · YTD "+money(c.to)+" · PY "+money(c.toPY),10);
+      }else if(/обобщ|общ|активни клиент|клиентска база|колко.*клиент|брой.*клиент|анализ.*клиент|клиент.*анализ/.test(q)){
+    summary();
    }else if(/топ|класац|най-голям|водещ|оборот|продаж/.test(q)){
     result.append(el("div","wurth-answer-title","ТОП КЛИЕНТИ ПО ОБОРОТ"));
     addSection("Топ 10 по YTD оборот",ranked,c=>money(c.to)+" · GP "+pct(margin(c))+" · Δ "+signedMoney(change(c)),10);
-   }else if(/обобщ|общо|активни клиент|клиентска база|колко.*клиент|брой.*клиент|анализ.*клиент|клиент.*анализ/.test(q)){
-    summary();
    }else{
     empty(ui.answer,
      "Разпознах клиентската справка. Мога да анализирам:\n"+
