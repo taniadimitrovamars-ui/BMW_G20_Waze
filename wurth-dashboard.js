@@ -285,12 +285,16 @@ window.wurthReps=function(container,headers,rows){
   gp:col("GP(PFEP) YTD"),
   gpPY:col("GP(PFEP) YTD PY"),
   qty:col("QTY YTD"),
+  ,
+  arts:col("Diff Arts YTD"),
+  artsPY:col("Diff Atrs YTD PY")
   qtyPY:col("QTY YTD PY")
  };
  if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
 
  const hasGpPY=c.gpPY>=0;
  const hasQty=c.qty>=0&&c.qtyPY>=0;
+ const hasArts=c.arts>=0&&c.artsPY>=0;
 
  const num=v=>{
   if(typeof v==="number")return Number.isFinite(v)?v:0;
@@ -349,8 +353,10 @@ window.wurthReps=function(container,headers,rows){
     py:0,
     gp:0,
     gpPY:0,
-    qty:0,
-    qtyPY:0
+        qty:0,
+    qtyPY:0,
+    arts:0,
+    artsPY:0
    };
    rep.customers.set(id,customer);
   }
@@ -361,6 +367,10 @@ window.wurthReps=function(container,headers,rows){
   if(hasQty){
    customer.qty+=num(r[c.qty]);
    customer.qtyPY+=num(r[c.qtyPY]);
+  }
+  if(hasArts){
+   customer.arts+=num(r[c.arts]);
+   customer.artsPY+=num(r[c.artsPY]);
   }
  });
 
@@ -1062,6 +1072,32 @@ window.wurthReps=function(container,headers,rows){
         );
         factsBox.append(fact);
        });
+       if(hasArts){
+        const artsDelta=x.arts-x.artsPY;
+        const artsColor=artsDelta>0?"#16a34a":artsDelta<0?"#dc2626":"#64748b";
+        const artsBox=el("div");
+        artsBox.style.cssText="grid-column:1 / -1;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border:1px solid var(--border-color,#d1d5db);border-radius:10px";
+
+        const artsLabel=el("div","wurth-kpi-label","РАЗЛИЧНИ АРТИКУЛИ · СБОР ПО РЕДОВЕ");
+        artsBox.append(artsLabel);
+
+        const artsCurrent=el("div");
+        artsCurrent.textContent=x.arts.toLocaleString("bg-BG",{maximumFractionDigits:0});
+        artsCurrent.style.cssText="font-size:30px;font-weight:800;line-height:1.2;margin-top:5px";
+        artsBox.append(artsCurrent);
+
+        const artsPrevious=el("div");
+        artsPrevious.textContent="Предходен период: "+x.artsPY.toLocaleString("bg-BG",{maximumFractionDigits:0});
+        artsPrevious.style.cssText="font-size:13px;color:var(--text-secondary,#64748b);margin-top:5px";
+        artsBox.append(artsPrevious);
+
+        const artsChange=el("div");
+        artsChange.textContent=(artsDelta>0?"+":"")+artsDelta.toLocaleString("bg-BG",{maximumFractionDigits:0})+" спрямо предходния период";
+        artsChange.style.cssText="font-size:13px;font-weight:700;color:"+artsColor+";margin-top:5px";
+        artsBox.append(artsChange);
+
+        factsBox.append(artsBox);
+       }
 
               let assessmentTitle="";
        let assessmentDetail="";
