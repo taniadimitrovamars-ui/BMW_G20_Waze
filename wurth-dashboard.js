@@ -454,7 +454,7 @@ window.wurthReps=function(container,headers,rows){
  });
  box.append(kpis);
 
- const actionPlanButton=el(
+  const actionPlanButton=el(
   "button",
   "btn secondary small",
   "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
@@ -465,18 +465,68 @@ window.wurthReps=function(container,headers,rows){
  const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
 
- actionPlanButton.addEventListener("click",()=>{
-  const opened=actionPlanPanel.style.display!=="block";
+ const actionPlanReps=[...new Set(actionPlan.map(x=>x.rep))]
+  .sort((a,b)=>a.localeCompare(b,"bg"));
 
-  actionPlanPanel.style.display=opened?"block":"none";
+ const actionPlanFilter=el("select");
+ actionPlanFilter.style.cssText="width:100%;margin:5px 0 10px";
 
-  actionPlanButton.textContent=opened
-   ?"Скрий плана за действие"
-   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+ const allRepsOption=el("option","","Всички търговци");
+ allRepsOption.value="";
+ actionPlanFilter.append(allRepsOption);
 
-  if(!opened)return;
+ actionPlanReps.forEach(code=>{
+  const option=el("option","","Търговец "+code);
+  option.value=code;
+  actionPlanFilter.append(option);
+ });
 
+ const riskLegend=el("div");
+ riskLegend.style.cssText="display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px";
+
+ [
+  ["#dc2626","Критичен"],
+  ["#ea580c","Висок"],
+  ["#d97706","Среден"],
+  ["#eab308","Наблюдение"],
+  ["#2563eb","GP / потребление"],
+  ["#16a34a","Стабилен"],
+  ["#64748b","Без база"]
+ ].forEach(([color,label])=>{
+  const item=el("span","wurth-kpi-label","● "+label);
+  item.style.cssText="color:"+color+";font-weight:600;white-space:nowrap";
+  riskLegend.append(item);
+ });
+
+ const getRiskStyle=item=>{
+  if(item.priorityLabel==="КРИТИЧЕН ПРИОРИТЕТ"){
+   return {color:"#dc2626",background:"rgba(220,38,38,.09)"};
+  }
+  if(item.priorityLabel==="ВИСОК ПРИОРИТЕТ"){
+   return {color:"#ea580c",background:"rgba(234,88,12,.09)"};
+  }
+  if(item.priorityLabel==="СРЕДЕН ПРИОРИТЕТ"){
+   return {color:"#d97706",background:"rgba(217,119,6,.10)"};
+  }
+  if(item.priorityLabel==="НАБЛЮДЕНИЕ"){
+   return {color:"#b58900",background:"rgba(234,179,8,.12)"};
+  }
+  if(item.priorityLabel==="РИСК ЗА GP / ПОТРЕБЛЕНИЕ"){
+   return {color:"#2563eb",background:"rgba(37,99,235,.09)"};
+  }
+  if(item.priorityLabel==="СТАБИЛЕН КЛИЕНТ"){
+   return {color:"#16a34a",background:"rgba(22,163,74,.09)"};
+  }
+  return {color:"#64748b",background:"rgba(100,116,139,.09)"};
+ };
+
+ const renderActionPlan=()=>{
   actionPlanPanel.replaceChildren();
+
+  const selectedRep=actionPlanFilter.value;
+  const filteredPlan=actionPlan.filter(item=>
+   !selectedRep||item.rep===selectedRep
+  );
 
   const note=el(
    "div",
@@ -485,16 +535,31 @@ window.wurthReps=function(container,headers,rows){
   );
   note.style.cssText="margin:5px 0 10px;line-height:1.5;white-space:normal";
 
+  const count=el(
+   "div",
+   "wurth-kpi-label",
+   "Намерени клиенти: "+filteredPlan.length+
+   " · Показани: "+Math.min(filteredPlan.length,30)
+  );
+  count.style.margin="5px 0";
+
   actionPlanPanel.append(
    el("div","wurth-subheading","CUSTOMER ACTION PLAN"),
-   note
+   note,
+   actionPlanFilter,
+   riskLegend,
+   count
   );
 
   const list=el("div","wurth-metric-list");
 
-  actionPlan.slice(0,30).forEach((item,index)=>{
+  filteredPlan.slice(0,30).forEach((item,index)=>{
+   const risk=getRiskStyle(item);
+
    const card=el("div","wurth-metric-row");
-   card.style.display="block";
+   card.style.cssText=
+    "display:block;border-left:5px solid "+risk.color+
+    ";background:"+risk.background+";padding:10px;margin-bottom:8px";
 
    const title=el(
     "div",
@@ -511,8 +576,9 @@ window.wurthReps=function(container,headers,rows){
    const priority=el(
     "strong",
     "wurth-metric-name",
-    item.priorityLabel
+    "● "+item.priorityLabel
    );
+   priority.style.color=risk.color;
 
    const facts=el(
     "div",
@@ -559,10 +625,11 @@ window.wurthReps=function(container,headers,rows){
    const lines=[
     "CUSTOMER ACTION PLAN",
     "Дата: "+new Date().toLocaleDateString("bg-BG"),
+    "Търговец: "+(selectedRep||"Всички"),
     ""
    ];
 
-   actionPlan.forEach((item,index)=>{
+   filteredPlan.forEach((item,index)=>{
     lines.push(
      (index+1)+". "+item.name+
      " | ID "+item.id+
@@ -586,6 +653,20 @@ window.wurthReps=function(container,headers,rows){
   });
 
   actionPlanPanel.append(copy);
+ };
+
+ actionPlanFilter.addEventListener("change",renderActionPlan);
+
+ actionPlanButton.addEventListener("click",()=>{
+  const opened=actionPlanPanel.style.display!=="block";
+
+  actionPlanPanel.style.display=opened?"block":"none";
+
+  actionPlanButton.textContent=opened
+   ?"Скрий плана за действие"
+   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+
+  if(opened)renderActionPlan();
  });
 
  box.append(actionPlanButton,actionPlanPanel);
