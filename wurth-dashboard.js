@@ -502,11 +502,14 @@ window.wurthReps=function(container,headers,rows){
  const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
 
-  const actionPlanFilter=el("input");
+    const actionPlanFilter=el("input");
  actionPlanFilter.type="search";
  actionPlanFilter.placeholder="🔍 Въведи номер на търговец...";
  actionPlanFilter.setAttribute("aria-label","Търсене по номер на търговец");
  actionPlanFilter.style.cssText="width:100%;margin:5px 0 10px";
+
+ const actionPlanResults=el("div");
+ actionPlanPanel.append(actionPlanFilter,actionPlanResults);
 
  const riskLegend=el("div");
  riskLegend.style.cssText="display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px";
@@ -547,13 +550,25 @@ window.wurthReps=function(container,headers,rows){
   return {color:"#64748b",background:"rgba(100,116,139,.09)"};
  };
 
- const renderActionPlan=()=>{
-  actionPlanPanel.replaceChildren();
+  const renderActionPlan=()=>{
+  actionPlanResults.replaceChildren();
 
-    const selectedRep=actionPlanFilter.value.trim().toLowerCase();
-  const filteredPlan=actionPlan.filter(item=>
-   !selectedRep||String(item.rep||"").toLowerCase().includes(selectedRep)
+  const selectedRep=actionPlanFilter.value.trim();
+  const normalizedRep=selectedRep.toLowerCase();
+
+  const exactRepExists=actionPlan.some(item=>
+   String(item.rep||"").trim().toLowerCase()===normalizedRep
   );
+
+  const filteredPlan=actionPlan.filter(item=>{
+   const rep=String(item.rep||"").trim().toLowerCase();
+
+   if(!normalizedRep)return true;
+
+   if(exactRepExists)return rep===normalizedRep;
+
+   return rep.startsWith(normalizedRep);
+  });
 
   const note=el(
    "div",
@@ -570,10 +585,9 @@ window.wurthReps=function(container,headers,rows){
   );
   count.style.margin="5px 0";
 
-  actionPlanPanel.append(
+    actionPlanResults.append(
    el("div","wurth-subheading","CUSTOMER ACTION PLAN"),
    note,
-   actionPlanFilter,
    riskLegend,
    count
   );
@@ -638,7 +652,7 @@ window.wurthReps=function(container,headers,rows){
    list.append(card);
   });
 
-  actionPlanPanel.append(list);
+    actionPlanResults.append(list);
 
   const copy=el(
    "button",
@@ -679,7 +693,7 @@ window.wurthReps=function(container,headers,rows){
    }
   });
 
-  actionPlanPanel.append(copy);
+    actionPlanResults.append(copy);
  };
 
   actionPlanFilter.addEventListener("input",renderActionPlan);
