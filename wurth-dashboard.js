@@ -339,6 +339,91 @@ window.wurthReps=function(container,headers,rows){
   r.growing=customers.filter(x=>x.to>x.py).length;
  });
 
+ const actionPlan=[];
+
+ all.forEach(r=>{
+  r.customers.forEach(x=>{
+   const growth=x.py>0?(x.to/x.py-1)*100:null;
+   const margin=x.to>0?x.gp/x.to:null;
+   const marginPY=hasGpPY&&x.py>0?x.gpPY/x.py:null;
+   const marginDelta=margin!==null&&marginPY!==null
+    ?(margin-marginPY)*100:null;
+
+   const quantityGrowth=hasQty&&x.qtyPY>0
+    ?(x.qty/x.qtyPY-1)*100:null;
+
+   const gap=Math.max(0,x.py-x.to);
+   const signals=[];
+
+   let priority=4;
+   let priorityLabel="СТАБИЛЕН КЛИЕНТ";
+   let action="Поддържай редовен контакт и следи развитието.";
+
+   if(x.py>0&&x.to<=0){
+    priority=0;
+    priorityLabel="КРИТИЧЕН ПРИОРИТЕТ";
+    signals.push("Няма текущ оборот · разлика спрямо PY "+money(gap));
+    action="Незабавен контакт и план за възстановяване на клиента.";
+
+   }else if(growth!==null&&growth<=-15){
+    priority=1;
+    priorityLabel="ВИСОК ПРИОРИТЕТ";
+    signals.push("Спад на оборота "+Math.abs(growth).toFixed(1)+"% · разлика "+money(gap));
+    action="Приоритетна среща и конкретен план за възстановяване.";
+
+   }else if(growth!==null&&growth<=-10){
+    priority=2;
+    priorityLabel="СРЕДЕН ПРИОРИТЕТ";
+    signals.push("Спад на оборота "+Math.abs(growth).toFixed(1)+"% · разлика "+money(gap));
+    action="Свържи се с клиента и установи причините за спада.";
+
+   }else if(growth!==null&&growth<=-5){
+    priority=3;
+    priorityLabel="НАБЛЮДЕНИЕ";
+    signals.push("Спад на оборота "+Math.abs(growth).toFixed(1)+"% · разлика "+money(gap));
+    action="Проследи следващите покупки и планирай контакт.";
+   }
+
+   if(marginDelta!==null&&marginDelta<=-0.5){
+    signals.push("GP% спад "+Math.abs(marginDelta).toFixed(2)+" п.п.");
+   }
+
+   if(quantityGrowth!==null&&quantityGrowth<=-20){
+    signals.push("Количества спад "+Math.abs(quantityGrowth).toFixed(1)+"%");
+   }
+
+   if(priority>=3&&signals.length){
+    priority=3;
+    priorityLabel="РИСК ЗА GP / ПОТРЕБЛЕНИЕ";
+    action="Провери цените, продуктовия микс и намаленото потребление.";
+   }
+
+   if(growth===null&&signals.length===0){
+    priority=5;
+    priorityLabel="НЯМА БАЗА ЗА СРАВНЕНИЕ";
+    action="Необходим е следващ сравним отчет.";
+   }
+
+   actionPlan.push({
+    rep:r.code,
+    id:x.id,
+    name:x.name,
+    to:x.to,
+    py:x.py,
+    gap,
+    growth,
+    priority,
+    priorityLabel,
+    signals,
+    action
+   });
+  });
+ });
+
+ actionPlan.sort((a,b)=>
+  a.priority-b.priority||b.gap-a.gap||b.to-a.to
+ );
+
  const totalTo=all.reduce((a,r)=>a+r.to,0);
  const totalPy=all.reduce((a,r)=>a+r.py,0);
  const totalGp=all.reduce((a,r)=>a+r.gp,0);
@@ -368,6 +453,142 @@ window.wurthReps=function(container,headers,rows){
   kpis.append(item);
  });
  box.append(kpis);
+
+ const actionPlanButton=el(
+  "button",
+  "btn secondary small",
+  "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
+ );
+ actionPlanButton.type="button";
+ actionPlanButton.style.cssText="width:100%;margin:4px 0 8px";
+
+ const actionPlanPanel=el("div");
+ actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
+
+ actionPlanButton.addEventListener("click",()=>{
+  const opened=actionPlanPanel.style.display!=="block";
+
+  actionPlanPanel.style.display=opened?"block":"none";
+
+  actionPlanButton.textContent=opened
+   ?"Скрий плана за действие"
+   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+
+  if(!opened)return;
+
+  actionPlanPanel.replaceChildren();
+
+  const note=el(
+   "div",
+   "wurth-kpi-label",
+   "Клиентите са подредени по приоритет. Разликата спрямо PY е историческа разлика в оборота, а не прогноза за възстановяване."
+  );
+  note.style.cssText="margin:5px 0 10px;line-height:1.5;white-space:normal";
+
+  actionPlanPanel.append(
+   el("div","wurth-subheading","CUSTOMER ACTION PLAN"),
+   note
+  );
+
+  const list=el("div","wurth-metric-list");
+
+  actionPlan.slice(0,30).forEach((item,index)=>{
+   const card=el("div","wurth-metric-row");
+   card.style.display="block";
+
+   const title=el(
+    "div",
+    "wurth-metric-name",
+    (index+1)+". "+item.name+" · ID "+item.id
+   );
+
+   const rep=el(
+    "div",
+    "wurth-kpi-label",
+    "Търговец "+item.rep
+   );
+
+   const priority=el(
+    "strong",
+    "wurth-metric-name",
+    item.priorityLabel
+   );
+
+   const facts=el(
+    "div",
+    "wurth-kpi-label",
+    "Оборот YTD "+money(item.to)+
+    " · PY "+money(item.py)+
+    " · Разлика "+money(item.gap)+
+    (item.growth===null
+     ?""
+     :" · "+(item.growth>0?"+":"")+item.growth.toFixed(1)+"%")
+   );
+   facts.style.cssText="margin:5px 0;white-space:normal;line-height:1.5";
+
+   const signals=el(
+    "div",
+    "wurth-kpi-label",
+    item.signals.length
+     ?item.signals.join(" · ")
+     :"Няма установени допълнителни рискови сигнали."
+   );
+
+   const action=el(
+    "div",
+    "wurth-kpi-label",
+    "Следващо действие: "+item.action
+   );
+   action.style.cssText="margin-top:6px;white-space:normal;line-height:1.5";
+
+   card.append(title,rep,priority,facts,signals,action);
+   list.append(card);
+  });
+
+  actionPlanPanel.append(list);
+
+  const copy=el(
+   "button",
+   "btn secondary small",
+   "Копирай плана за действие"
+  );
+  copy.type="button";
+  copy.style.cssText="width:100%;margin-top:10px";
+
+  copy.addEventListener("click",async()=>{
+   const lines=[
+    "CUSTOMER ACTION PLAN",
+    "Дата: "+new Date().toLocaleDateString("bg-BG"),
+    ""
+   ];
+
+   actionPlan.forEach((item,index)=>{
+    lines.push(
+     (index+1)+". "+item.name+
+     " | ID "+item.id+
+     " | Търговец "+item.rep,
+     "Приоритет: "+item.priorityLabel,
+     "Оборот YTD: "+money(item.to)+
+     " | PY: "+money(item.py)+
+     " | Разлика: "+money(item.gap),
+     "Сигнали: "+(item.signals.join(" · ")||"Няма"),
+     "Действие: "+item.action,
+     ""
+    );
+   });
+
+   try{
+    await navigator.clipboard.writeText(lines.join("\n"));
+    copy.textContent="✓ Планът е копиран";
+   }catch{
+    copy.textContent="Неуспешно копиране";
+   }
+  });
+
+  actionPlanPanel.append(copy);
+ });
+
+ box.append(actionPlanButton,actionPlanPanel);
 
  const controls=el("div");
  controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
