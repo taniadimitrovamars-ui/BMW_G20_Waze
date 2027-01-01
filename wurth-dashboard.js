@@ -1033,71 +1033,91 @@ window.wurthReps=function(container,headers,rows){
        const quantityValue=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:2});
        const signedQuantity=v=>(v>0?"+":"")+quantityValue(v);
 
-       const values=[
-        ["Клиент",x.name],
-        ["CustomerId",x.id],
-        ["Търговец",r.code],
-        ["Оборот YTD",money(x.to)],
-        ["Оборот PY",money(x.py)],
-        ["Промяна на оборота",signed(delta)],
-        ["Ръст на оборота",growth===null?"—":growth.toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"],
-        ["GP YTD",money(x.gp)],
-        ["GP% YTD",margin===null?"—":(margin*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"]
-       ];
-
-       if(hasGpPY){
-        values.push(
-         ["GP PY",money(x.gpPY)],
-         ["Промяна на GP",signed(gpDelta)],
-         ["GP% PY",marginPY===null?"—":(marginPY*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"],
-         ["Промяна на GP%",marginDelta===null?"—":(marginDelta>0?"+":"")+marginDelta.toLocaleString("bg-BG",{maximumFractionDigits:2})+" п.п."]
-        );
-       }
-
-       if(hasQty){
-        values.push(
-         ["Количество YTD",quantityValue(x.qty)],
-         ["Количество PY",quantityValue(x.qtyPY)],
-         ["Промяна на количествата",signedQuantity(quantityDelta)]
-        );
-       }
-
-       const factsBox=el("div","wurth-answer-facts");
-       factsBox.style.marginTop="8px";
-
-       values.forEach(([label,value])=>{
+              const identityBox=el("div","wurth-answer-facts");
+       identityBox.style.marginTop="8px";
+       [["Клиент",x.name],["CustomerId",x.id],["Търговец",r.code]].forEach(([label,value])=>{
         const fact=el("div","wurth-answer-fact");
         fact.append(
          el("span","wurth-kpi-label",label),
          el("strong","wurth-kpi-value",value)
         );
-        factsBox.append(fact);
+        identityBox.append(fact);
        });
+
+       const factsBox=el("div","wurth-answer-facts");
+       factsBox.style.marginTop="8px";
+
+       const addMetricCard=(label,current,previous,change,direction,detail)=>{
+        const card=el("div");
+        card.style.cssText="min-width:0;min-height:132px;box-sizing:border-box;padding:12px;border:1px solid var(--border-color,var(--border,#d1d5db));border-radius:10px;background:var(--surface)";
+        const heading=el("div","wurth-kpi-label",label);
+        const currentValue=el("div");
+        currentValue.textContent=current;
+        currentValue.style.cssText="font-size:30px;font-weight:800;line-height:1.2;margin-top:7px;overflow-wrap:anywhere";
+        const previousValue=el("div");
+        previousValue.textContent="Предходен период: "+previous;
+        previousValue.style.cssText="font-size:12px;color:var(--text-secondary,#64748b);margin-top:7px;overflow-wrap:anywhere";
+        const changeValue=el("div");
+        changeValue.textContent=change;
+        const changeColor=direction>0?"#16a34a":direction<0?"#dc2626":"#64748b";
+        changeValue.style.cssText="font-size:12px;font-weight:700;color:"+changeColor+";margin-top:5px;overflow-wrap:anywhere";
+        card.append(heading,currentValue,previousValue,changeValue);
+        if(detail){
+         const detailValue=el("div","wurth-kpi-label",detail);
+         detailValue.style.cssText="margin-top:5px;line-height:1.4";
+         card.append(detailValue);
+        }
+        factsBox.append(card);
+       };
+
+       addMetricCard(
+        "ОБОРОТ",
+        money(x.to),
+        money(x.py),
+        "Промяна: "+signed(delta),
+        delta,
+        "Ръст: "+(growth===null?"—":growth.toLocaleString("bg-BG",{maximumFractionDigits:1})+"%")
+       );
+
+       addMetricCard(
+        "GP",
+        money(x.gp),
+        hasGpPY?money(x.gpPY):"—",
+        hasGpPY?"Промяна: "+signed(gpDelta):"Няма база за сравнение",
+        hasGpPY?gpDelta:0,
+        ""
+       );
+
+       addMetricCard(
+        "GP%",
+        margin===null?"—":(margin*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%",
+        marginPY===null?"—":(marginPY*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%",
+        marginDelta===null?"Няма база за сравнение":"Промяна: "+(marginDelta>0?"+":"")+marginDelta.toLocaleString("bg-BG",{maximumFractionDigits:2})+" п.п.",
+        marginDelta===null?0:marginDelta,
+        ""
+       );
+
+       if(hasQty){
+        addMetricCard(
+         "КОЛИЧЕСТВО",
+         quantityValue(x.qty),
+         quantityValue(x.qtyPY),
+         "Промяна: "+signedQuantity(quantityDelta),
+         quantityDelta,
+         ""
+        );
+       }
+
        if(hasArts){
         const artsDelta=x.arts-x.artsPY;
-        const artsColor=artsDelta>0?"#16a34a":artsDelta<0?"#dc2626":"#64748b";
-        const artsBox=el("div");
-        artsBox.style.cssText="grid-column:1 / -1;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border:1px solid var(--border-color,#d1d5db);border-radius:10px";
-
-        const artsLabel=el("div","wurth-kpi-label","РАЗЛИЧНИ АРТИКУЛИ · СБОР ПО РЕДОВЕ");
-        artsBox.append(artsLabel);
-
-        const artsCurrent=el("div");
-        artsCurrent.textContent=x.arts.toLocaleString("bg-BG",{maximumFractionDigits:0});
-        artsCurrent.style.cssText="font-size:30px;font-weight:800;line-height:1.2;margin-top:5px";
-        artsBox.append(artsCurrent);
-
-        const artsPrevious=el("div");
-        artsPrevious.textContent="Предходен период: "+x.artsPY.toLocaleString("bg-BG",{maximumFractionDigits:0});
-        artsPrevious.style.cssText="font-size:13px;color:var(--text-secondary,#64748b);margin-top:5px";
-        artsBox.append(artsPrevious);
-
-        const artsChange=el("div");
-        artsChange.textContent=(artsDelta>0?"+":"")+artsDelta.toLocaleString("bg-BG",{maximumFractionDigits:0})+" спрямо предходния период";
-        artsChange.style.cssText="font-size:13px;font-weight:700;color:"+artsColor+";margin-top:5px";
-        artsBox.append(artsChange);
-
-        factsBox.append(artsBox);
+        addMetricCard(
+         "РАЗЛИЧНИ АРТИКУЛИ · СБОР ПО РЕДОВЕ",
+         x.arts.toLocaleString("bg-BG",{maximumFractionDigits:0}),
+         x.artsPY.toLocaleString("bg-BG",{maximumFractionDigits:0}),
+         (artsDelta>0?"+":"")+artsDelta.toLocaleString("bg-BG",{maximumFractionDigits:0})+" спрямо предходния период",
+         artsDelta,
+         ""
+        );
        }
 
               let assessmentTitle="";
@@ -1151,13 +1171,13 @@ window.wurthReps=function(container,headers,rows){
         }
        }
 
-              const assessmentBox=el("div");
-       assessmentBox.style.cssText="grid-column:1 / -1;display:block;width:100%;box-sizing:border-box;margin-top:8px";
+                     const assessmentBox=el("div");
+       assessmentBox.style.cssText="grid-column:1 / -1;display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:12px;border:1px solid var(--border-color,var(--border,#d1d5db));border-radius:10px;background:var(--surface)";
 
-       const assessmentFact=el("div","wurth-answer-fact");
+       const assessmentFact=el("div");
        assessmentFact.style.cssText="display:flex;flex-direction:column;gap:6px;width:100%;box-sizing:border-box";
        assessmentFact.append(
-        el("span","wurth-kpi-label","Автоматична оценка"),
+        el("span","wurth-kpi-label","АВТОМАТИЧНА ОЦЕНКА"),
         el("strong","wurth-kpi-value",assessmentTitle)
        );
        assessmentBox.append(assessmentFact);
@@ -1173,7 +1193,7 @@ window.wurthReps=function(container,headers,rows){
        assessmentBox.append(assessmentThreshold);
 
        factsBox.append(assessmentBox);
-profile.replaceChildren(factsBox);
+profile.replaceChildren(identityBox,factsBox);
       });
 
                   item.append(name,metrics,opportunity,riskBox,profileButton,profile);
