@@ -1476,10 +1476,13 @@ profile.replaceChildren(identityBox,factsBox);
  container.prepend(box);
 };
 
-window.wurthAreaManager=function(container,headers,rows){
+window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  if(!container)return;
 
- const codes=["2097","2091","2018","2038","2015","4006"];
+  const codes=["2097","2091","2018","2038","2015","4006"];
+ const selected=Array.isArray(selectedCodes)
+  ?codes.filter(code=>selectedCodes.includes(code))
+  :codes;
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
  const c={
   owner:col("SR_CustBelongTo_Code"),
@@ -1563,7 +1566,7 @@ window.wurthAreaManager=function(container,headers,rows){
   customer.py+=py;
  });
 
- const all=[...reps.values()];
+  const all=[...reps.values()].filter(rep=>selected.includes(rep.code));
 
  all.forEach(rep=>{
   const customerList=[...rep.customers.values()];
@@ -1669,10 +1672,67 @@ window.wurthAreaManager=function(container,headers,rows){
  const heading=el("div","wurth-subheading","TRADE ЮГ · MANAGEMENT OVERVIEW");
  heading.style.cssText="font-size:12px;font-weight:950;letter-spacing:.8px;margin:4px 0 5px";
 
- const note=el("div","wurth-kpi-label",
+  const note=el("div","wurth-kpi-label",
   "Портфейлът се определя по SR_CustBelongTo_Code. SR_Code не се използва за собствеността на клиента."
  );
  note.style.cssText="line-height:1.5;margin-bottom:10px;white-space:normal";
+
+ const selector=el("div");
+ selector.style.cssText="padding:10px;margin:8px 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
+
+ const selectorTitle=el("div","wurth-kpi-label","ФИЛТЪР ПО ТЪРГОВСКИ КОДОВЕ");
+ selectorTitle.style.cssText="font-weight:900;margin-bottom:8px";
+
+ const selectorActions=el("div");
+ selectorActions.style.cssText="display:flex;gap:7px;margin-bottom:9px";
+
+ const selectAll=el("button","btn secondary small","Всички");
+ selectAll.type="button";
+ selectAll.addEventListener("click",()=>window.wurthAreaManager(container,headers,rows,codes.slice()));
+
+ const clearSelection=el("button","btn secondary small","Изчисти");
+ clearSelection.type="button";
+ clearSelection.addEventListener("click",()=>window.wurthAreaManager(container,headers,rows,[]));
+
+ selectorActions.append(selectAll,clearSelection);
+
+ const checkboxes=el("div");
+ checkboxes.style.cssText="display:flex;flex-wrap:wrap;gap:7px";
+
+ codes.forEach(code=>{
+  const label=el("label");
+  label.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:12px;font-weight:800";
+
+  const checkbox=el("input");
+  checkbox.type="checkbox";
+  checkbox.checked=selected.includes(code);
+  checkbox.addEventListener("change",()=>{
+   const next=checkbox.checked
+    ?[...selected,code]
+    :selected.filter(item=>item!==code);
+   window.wurthAreaManager(container,headers,rows,next);
+  });
+
+  label.append(checkbox,el("span","",code));
+  checkboxes.append(label);
+ });
+
+ const selectionSummary=el("div","wurth-kpi-label",
+  "Избрани портфейли: "+selected.length+" от "+codes.length
+ );
+ selectionSummary.style.cssText="margin-top:8px";
+
+ selector.append(selectorTitle,selectorActions,checkboxes,selectionSummary);
+
+ if(!selected.length){
+  container.replaceChildren(
+   heading,
+   note,
+   selector,
+   el("div","wurth-empty","Избери поне един търговски код, за да се изчислят резултатите.")
+  );
+  return;
+ }
 
  const kpis=el("div","wurth-kpi-grid");
  kpis.style.cssText="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0";
@@ -1757,7 +1817,7 @@ window.wurthAreaManager=function(container,headers,rows){
   turnoverPanel.append(card);
  });
 
- const turnoverLegend=el("div","wurth-kpi-label","Синя лента – YTD · Сива лента – PY. Дължината е спрямо най-високата стойност сред шестте портфейла.");
+  const turnoverLegend=el("div","wurth-kpi-label","Синя лента – YTD · Сива лента – PY. Дължината е спрямо най-високата стойност сред избраните портфейли.");
  turnoverLegend.style.cssText="margin-top:9px;line-height:1.5;white-space:normal";
  turnoverPanel.append(turnoverLegend);
  turnoverSection.append(turnoverPanel);
@@ -1953,9 +2013,9 @@ window.wurthAreaManager=function(container,headers,rows){
 
  insightsSection.append(insights);
 
- const teamSection=section(
+  const teamSection=section(
   "05 · PORTFOLIO DETAILS",
-  "Подробни резултати за шестте портфейла. Можеш да търсиш и сортираш."
+  "Подробни резултати за избраните портфейли. Можеш да търсиш и сортираш."
  );
 
  const controls=el("div");
@@ -2054,8 +2114,8 @@ window.wurthAreaManager=function(container,headers,rows){
 
  teamSection.append(controls,list);
 
- const footer=el("div","wurth-kpi-label",
-  "Обхват: шестте портфейла на Trade Юг · "+
+  const footer=el("div","wurth-kpi-label",
+  "Обхват: търговски кодове "+selected.join(", ")+" · "+
   customerValues.length+" уникални клиентски ID · "+
   totalRows+" отчетни реда. Данните са от текущия клиентски отчет."
  );
@@ -2066,9 +2126,10 @@ window.wurthAreaManager=function(container,headers,rows){
  );
  limitation.style.cssText="margin-top:6px;line-height:1.5;white-space:normal";
 
- container.replaceChildren(
+  container.replaceChildren(
   heading,
   note,
+  selector,
   kpis,
   turnoverSection,
   matrixSection,
