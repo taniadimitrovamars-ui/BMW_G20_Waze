@@ -497,7 +497,7 @@ window.wurthReps=function(container,headers,rows){
    "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
   );
   actionPlanButton.type="button";
-  actionPlanButton.style.setProperty("width","100","important");
+  actionPlanButton.style.setProperty("width","100%","important");
   actionPlanButton.style.setProperty("margin","4px 0 8px","important");
 
  const actionPlanPanel=el("div");
