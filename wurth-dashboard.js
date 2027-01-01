@@ -3,7 +3,21 @@
 
 window.wurthFocus=function(groups,avgGp){
  const KEY="wurth_focus_v1",MAX=10;
- const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const el=(tag,cls,text)=>{
+  const n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(text!==undefined)n.textContent=text;
+  if(tag==="button"){
+   n.style.setProperty("background-color","#2563eb","important");
+   n.style.setProperty("color","#ffffff","important");
+   n.style.setProperty("border-color","#1d4ed8","important");
+   n.style.setProperty("border-radius","9px","important");
+   n.style.setProperty("font-weight","700","important");
+   n.style.setProperty("box-shadow","0 2px 5px rgba(37,99,235,.22)","important");
+   n.style.setProperty("cursor","pointer","important");
+  }
+  return n;
+ };
  const money=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
  const signed=v=>(v>0?"+":"")+money(v);
  const gpPct=g=>g.to?g.gp/g.to:0;
