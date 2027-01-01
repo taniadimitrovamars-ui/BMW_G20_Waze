@@ -1,3 +1,4 @@
+
 "use strict";
 
 window.wurthFocus=function(groups,avgGp){
@@ -225,7 +226,7 @@ window.wurthDashboard=function(container,headers,rows){
    focus.forEach(f=>{
     const g=groups.find(x=>x.name===f.name);
     if(!g)return;
-    const n=Number(String(f.pct).replace(",","."));
+    const n=Number(String(f.pct).replace(",",".")); 
     const goal=String(f.pct).trim()&&Number.isFinite(n)?" · цел "+money((base?.to?.[g.name]??g.to)*(1+n/100))+" ("+signed(n,String)+"%)":"";
     lines.push("• "+g.name+": "+money(g.to)+goal);
    });
@@ -247,79 +248,209 @@ window.wurthDashboard=function(container,headers,rows){
 
 window.wurthReps=function(container,headers,rows){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
- const c={rep:col("SR_CustBelongTo_Code"),id:col("CustomerId"),name:col("CustomerName"),to:col("TO YTD"),py:col("TO YTD PY"),gp:col("GP(PFEP) YTD")};
+ const c={
+  rep:col("SR_CustBelongTo_Code"),
+  id:col("CustomerId"),
+  name:col("CustomerName"),
+  to:col("TO YTD"),
+  py:col("TO YTD PY"),
+  gp:col("GP(PFEP) YTD")
+ };
  if(Object.values(c).some(i=>i<0))return;
- const num=v=>typeof v==="number"?v:Number(String(v??"").replace(/[\s\u00a0€]/g,"").replace(",","."))||0;
- const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+
+ const num=v=>{
+  if(typeof v==="number")return Number.isFinite(v)?v:0;
+  let s=String(v??"").trim().replace(/[\s\u00a0€]/g,"");
+  if(!s)return 0;
+  if(s.includes(",")&&s.includes(".")){
+   s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  }else if(s.includes(",")){
+   s=s.replace(",",".");
+  }
+  const n=Number(s);
+  return Number.isFinite(n)?n:0;
+ };
+ const el=(tag,cls,text)=>{
+  const n=document.createElement(tag);
+  if(cls)n.className=cls;
+  if(text!==undefined)n.textContent=text;
+  return n;
+ };
  const money=v=>v.toLocaleString("bg-BG",{maximumFractionDigits:0})+" €";
  const signed=v=>(v>0?"+":"")+money(v);
- const pct=(a,b)=>b>0?(a/b*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%":"—";
+ const pct=(a,b)=>b!==0?(a/b*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%":"—";
+ const changePct=(now,old)=>old!==0?pct(now-old,old):"—";
 
  const reps=new Map();
+ let totalRows=0;
  rows.forEach(r=>{
-  const code=String(r[c.rep]??"").trim()||"-";
+  const code=String(r[c.rep]??"").trim()||"Без код";
   let rep=reps.get(code);
-  if(!rep){rep={code,to:0,py:0,gp:0,customers:new Map()};reps.set(code,rep);}
-  const to=num(r[c.to]),py=num(r[c.py]);
-  rep.to+=to;rep.py+=py;rep.gp+=num(r[c.gp]);
+  if(!rep){
+   rep={code,to:0,py:0,gp:0,customers:new Map()};
+   reps.set(code,rep);
+  }
+  const to=num(r[c.to]),py=num(r[c.py]),gp=num(r[c.gp]);
+  rep.to+=to;
+  rep.py+=py;
+  rep.gp+=gp;
+  totalRows++;
   const id=String(r[c.id]??"").trim();
   if(!id||id==="-")return;
-  let cu=rep.customers.get(id);
-  if(!cu){cu={id,name:String(r[c.name]??""),to:0,py:0};rep.customers.set(id,cu);}
-  cu.to+=to;cu.py+=py;
- });
- const all=[...reps.values()].filter(r=>r.to||r.py);
- all.forEach(r=>{
-  const list=[...r.customers.values()];
-  r.diff=r.to-r.py;
-  r.active=list.filter(x=>x.to>0).length;
-  r.lost=list.filter(x=>x.py>0&&x.to<=0).length;
+  let customer=rep.customers.get(id);
+  if(!customer){
+   customer={id,name:String(r[c.name]??"").trim()||("Клиент "+id),to:0,py:0,gp:0};
+   rep.customers.set(id,customer);
+  }
+  customer.to+=to;
+  customer.py+=py;
+  customer.gp+=gp;
  });
 
- const box=el("div");
- const search=el("input");
- search.type="search";search.placeholder="🔍 Код на търговец...";
- const sort=el("select");
- [["to","По оборот"],["diff","Най-голям спад първо"],["lost","Най-много клиенти без продажби"]].forEach(([value,label])=>{
-  const o=el("option","",label);o.value=value;sort.append(o);
+ const all=[...reps.values()].filter(r=>r.to!==0||r.py!==0||r.gp!==0);
+ all.forEach(r=>{
+  const customers=[...r.customers.values()];
+  r.diff=r.to-r.py;
+  r.gpPct=r.to?r.gp/r.to:null;
+  r.active=customers.filter(x=>x.to>0).length;
+  r.totalCustomers=customers.length;
+  r.noSales=customers.filter(x=>x.py>0&&x.to<=0).length;
+  r.declining=customers.filter(x=>x.py>0&&x.to<x.py).length;
+  r.growing=customers.filter(x=>x.to>x.py).length;
  });
- sort.value="to";
+
+ const totalTo=all.reduce((a,r)=>a+r.to,0);
+ const totalPy=all.reduce((a,r)=>a+r.py,0);
+ const totalGp=all.reduce((a,r)=>a+r.gp,0);
+ const totalCustomers=all.reduce((a,r)=>a+r.totalCustomers,0);
+ const activeCustomers=all.reduce((a,r)=>a+r.active,0);
+ const noSales=all.reduce((a,r)=>a+r.noSales,0);
+ const box=el("div");
+ const heading=el("div","wurth-subheading","AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ");
+ const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
+ note.style.margin="0 0 10px";
+ box.append(heading,note);
+
+ const kpis=el("div","wurth-answer-facts");
+ kpis.style.margin="10px 0 14px";
+ [
+  ["Оборот на екипа",money(totalTo)],
+  ["Изменение спрямо PY",changePct(totalTo,totalPy)],
+  ["GP на екипа",money(totalGp)],
+  ["Претеглен GP%",pct(totalGp,totalTo)],
+  ["Активни клиентски връзки",activeCustomers.toLocaleString("bg-BG")],
+  ["Клиенти без текущ оборот",noSales.toLocaleString("bg-BG")]
+ ].forEach(([label,value])=>{
+  const item=el("div","wurth-kpi");
+  const strong=el("strong","wurth-kpi-value",value);
+  strong.style.fontSize="16px";
+  item.append(el("span","wurth-kpi-label",label),strong);
+  kpis.append(item);
+ });
+ box.append(kpis);
+
+ const controls=el("div");
+ controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
+ const search=el("input");
+ search.type="search";
+ search.placeholder="🔍 Търси код на търговец...";
+ search.style.flex="1 1 180px";
+ const sort=el("select");
+ sort.style.flex="1 1 180px";
+ [
+  ["to","По оборот"],
+  ["diff","Най-голям спад"],
+  ["gp","Най-висок GP%"],
+  ["noSales","Най-много клиенти без оборот"],
+  ["declining","Най-много намаляващи клиенти"]
+ ].forEach(([value,label])=>{
+  const option=el("option","",label);
+  option.value=value;
+  sort.append(option);
+ });
+ controls.append(search,sort);
+ box.append(el("div","wurth-subheading","РЕЗУЛТАТИ ПО ТЪРГОВЕЦ"),controls);
+
  const out=el("div","wurth-metric-list");
  out.style.marginTop="8px";
-
  let limit=15;
  const more=el("button","btn secondary small");
  more.type="button";
  more.style.cssText="width:100%;margin-top:8px";
- more.addEventListener("click",()=>{limit=limit<all.length?all.length:15;draw();});
+ more.addEventListener("click",()=>{
+  limit=limit<all.length?all.length:15;
+  draw();
+ });
 
  const draw=()=>{
   const q=search.value.trim().toLowerCase();
-  more.textContent=limit<all.length?"Покажи всички "+all.length:"Покажи само 15";
-  const items=all.filter(r=>r.code.toLowerCase().includes(q))
-   .sort((a,b)=>sort.value==="diff"?a.diff-b.diff:sort.value==="lost"?b.lost-a.lost:b.to-a.to)
-   .slice(0,limit);
-  out.replaceChildren(...items.map(r=>{
+  const ordered=all.filter(r=>r.code.toLowerCase().includes(q)).sort((a,b)=>{
+   if(sort.value==="diff")return a.diff-b.diff;
+   if(sort.value==="gp")return (b.gpPct??-Infinity)-(a.gpPct??-Infinity);
+   if(sort.value==="noSales")return b.noSales-a.noSales;
+   if(sort.value==="declining")return b.declining-a.declining;
+   return b.to-a.to;
+  });
+  const visible=ordered.slice(0,limit);
+  more.textContent=ordered.length>limit?"Покажи всички "+ordered.length:"Показани "+visible.length+" от "+ordered.length;
+  more.disabled=ordered.length<=15;
+  out.replaceChildren(...visible.map(r=>{
    const card=el("div","wurth-metric-row");
    card.style.display="block";
-   const facts=el("div","wurth-kpi-label",money(r.to)+" · "+signed(r.diff)+" ("+pct(r.diff,r.py)+") · GP "+pct(r.gp,r.to)+" · активни "+r.active+" · без продажби "+r.lost);
+   const title=el("div","wurth-metric-name","Търговец "+r.code);
+   const facts=el("div","wurth-kpi-label",
+    "Оборот "+money(r.to)+
+    " · Δ "+signed(r.diff)+
+    " ("+changePct(r.to,r.py)+")"+
+    " · GP "+money(r.gp)+
+    " · GP% "+(r.gpPct===null?"—":(r.gpPct*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%")
+   );
    facts.style.margin="4px 0 6px";
+   const customerFacts=el("div","wurth-kpi-label",
+    "Активни клиенти "+r.active+"/"+r.totalCustomers+
+    " · без текущ оборот "+r.noSales+
+    " · намаляващи "+r.declining+
+    " · растящи "+r.growing
+   );
+   customerFacts.style.margin="0 0 8px";
    const details=el("div");
-   const button=el("button","btn secondary small","Клиенти с най-голям спад");
-   button.type="button";
-   let open=false;
-   button.addEventListener("click",()=>{
-    open=!open;
-    const drop=[...r.customers.values()].filter(x=>x.to<x.py).sort((a,b)=>(a.to-a.py)-(b.to-b.py)).slice(0,10);
-    details.replaceChildren(...(open?drop.map(x=>el("div","wurth-kpi-label",x.name+": "+signed(x.to-x.py)+" (сега "+money(x.to)+")")):[]));
+   const detailButton=el("button","btn secondary small","Покажи клиенти с най-голям спад");
+   detailButton.type="button";
+   let opened=false;
+   detailButton.addEventListener("click",()=>{
+    opened=!opened;
+    detailButton.textContent=opened?"Скрий клиентите":"Покажи клиенти с най-голям спад";
+    if(!opened){details.replaceChildren();return;}
+    const declining=[...r.customers.values()]
+     .filter(x=>x.py>x.to)
+     .sort((a,b)=>(a.to-a.py)-(b.to-b.py))
+     .slice(0,10);
+    if(!declining.length){
+     details.replaceChildren(el("div","wurth-kpi-label","Няма клиенти със спад в този отчет."));
+     return;
+    }
+    details.replaceChildren(...declining.map(x=>{
+     const row=el("div","wurth-kpi-label",
+      x.name+" · "+x.id+" · "+signed(x.to-x.py)+
+      " · текущ оборот "+money(x.to)
+     );
+     row.style.cssText="padding:6px 0;border-top:1px solid var(--border)";
+     return row;
+    }));
    });
-   card.append(el("div","wurth-metric-name","Търговец "+r.code),facts,button,details);
+   card.append(title,facts,customerFacts,detailButton,details);
    return card;
   }));
  };
  search.addEventListener("input",draw);
  sort.addEventListener("change",draw);
- box.append(el("div","wurth-subheading","По търговци · "+all.length+" кода"),search,sort,out,more);
+ box.append(out,more);
  draw();
+
+ const footer=el("div","wurth-kpi-label",
+  "Обхват: "+all.length+" кода на търговци · "+totalCustomers+" клиентски връзки · "+totalRows+" отчетни реда. Данните са от текущия файл."
+ );
+ footer.style.marginTop="10px";
+ box.append(footer);
  container.prepend(box);
 };
