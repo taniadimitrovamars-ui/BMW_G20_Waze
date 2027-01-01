@@ -326,7 +326,7 @@
    "GP(PFEP) YTD PY"
   ]);
 
-  const customerQuestions=[
+    const customerQuestions=[
    "Обобщение на клиентската база",
    "Топ клиенти по оборот",
    "Топ клиенти по GP",
@@ -335,7 +335,8 @@
    "Клиенти с най-нисък GP%",
    "Клиенти с висок риск",
    "Клиенти без положителен оборот през YTD",
-   "Клиенти с оборот само през YTD 2026"
+   "Клиенти с оборот само през YTD 2026",
+   "Trade Юг – кръстосана разбивка по търговец и собственик"
   ];
 
   const productQuestions=[
@@ -646,6 +647,212 @@ function showData(){
    owner:headerIndex("SR_CustBelongTo_Code")
   };
   const isCustomerReport=customerColumns.id>=0&&customerColumns.name>=0&&customerColumns.to>=0&&customerColumns.toPY>=0&&customerColumns.gp>=0&&customerColumns.gpPY>=0;
+
+  const isTradeYugQuestion=/trade\s*юг|трейд\s*юг|кръстосан/.test(q);
+
+  if(isTradeYugQuestion&&isCustomerReport){
+   const srCodeColumn=headerIndex("SR_Code");
+   const ownerCodeColumn=headerIndex("SR_CustBelongTo_Code");
+
+   if(srCodeColumn<0||ownerCodeColumn<0){
+    empty(ui.answer,"Trade Юг анализът изисква колоните SR_Code и SR_CustBelongTo_Code. Провери структурата на клиентския отчет.");
+    return;
+   }
+
+   const tradeYugCodes=["2097","2091","2018","2038","2015","4006"];
+   const categories=[...tradeYugCodes,"Други","Без код"];
+
+   const createCell=()=>({
+    to:0,
+    gp:0,
+    rows:0,
+    customers:new Set()
+   });
+
+   const matrix=new Map(
+    categories.map(sr=>[
+     sr,
+     new Map(categories.map(owner=>[owner,createCell()]))
+    ])
+   );
+
+   state.dataRows.forEach(row=>{
+    const srRaw=safeText(row[srCodeColumn]).trim();
+    const ownerRaw=safeText(row[ownerCodeColumn]).trim();
+
+    if(!tradeYugCodes.includes(srRaw)&&!tradeYugCodes.includes(ownerRaw)){
+     return;
+    }
+
+    const sr=tradeYugCodes.includes(srRaw)
+     ?srRaw
+     :srRaw?"Други":"Без код";
+
+    const owner=tradeYugCodes.includes(ownerRaw)
+     ?ownerRaw
+     :ownerRaw?"Други":"Без код";
+
+    const cell=matrix.get(sr).get(owner);
+
+    const turnover=numberValue(row[customerColumns.to]);
+    const gp=numberValue(row[customerColumns.gp]);
+
+    cell.to+=turnover===null?0:turnover;
+    cell.gp+=gp===null?0:gp;
+    cell.rows++;
+
+    const customerId=safeText(row[customerColumns.id]).trim();
+
+    if(customerId&&customerId!=="-"){
+     cell.customers.add(customerId);
+    }
+   });
+
+   const aggregateCells=cells=>{
+    const total=createCell();
+
+    cells.forEach(cell=>{
+     total.to+=cell.to;
+     total.gp+=cell.gp;
+     total.rows+=cell.rows;
+
+     cell.customers.forEach(id=>total.customers.add(id));
+    });
+
+    return total;
+   };
+
+   const percentage=value=>{
+    if(!Number.isFinite(value))return "—";
+
+    return (value*100).toLocaleString("bg-BG",{
+     maximumFractionDigits:2
+    })+"%";
+   };
+
+   const formatCell=cell=>{
+    if(!cell.rows)return "—";
+
+    return fmt(cell.to)+" € · GP "+
+     percentage(cell.to!==0?cell.gp/cell.to:NaN)+
+     " · "+fmt(cell.customers.size)+" кл.";
+   };
+
+   const result=el("div","wurth-answer-card");
+
+   result.append(
+    el("div","wurth-answer-title",
+     "TRADE ЮГ · КРЪСТОСАН АНАЛИЗ"
+    )
+   );
+
+   const allCells=[];
+
+   categories.forEach(sr=>{
+    categories.forEach(owner=>{
+     allCells.push(matrix.get(sr).get(owner));
+    });
+   });
+
+   const grandTotal=aggregateCells(allCells);
+
+   const facts=el("div","wurth-answer-facts");
+
+   [
+    ["Оборот YTD",fmt(grandTotal.to)+" €"],
+    ["GP YTD",fmt(grandTotal.gp)+" €"],
+    ["Претеглен GP%",percentage(
+     grandTotal.to!==0?grandTotal.gp/grandTotal.to:NaN
+    )],
+    ["Уникални клиенти",fmt(grandTotal.customers.size)],
+    ["Редове в обхвата",fmt(grandTotal.rows)]
+   ].forEach(([label,value])=>{
+    const item=el("div","wurth-answer-fact");
+
+    item.append(
+     el("span","wurth-kpi-label",label),
+     el("strong","wurth-kpi-value",value)
+    );
+
+    facts.append(item);
+   });
+
+   result.append(facts);
+
+   result.append(
+    el("div","wurth-subheading",
+     "SR_Code → SR_CustBelongTo_Code"
+    )
+   );
+
+   const tableWrap=el("div","wurth-table-wrap");
+   const table=el("table","wurth-data-table");
+   const thead=el("thead");
+   const headerRow=el("tr");
+
+   headerRow.append(
+    el("th","","Обработил / Собственик")
+   );
+
+   categories.forEach(owner=>{
+    headerRow.append(el("th","",owner));
+   });
+
+   headerRow.append(el("th","","Общо"));
+   thead.append(headerRow);
+   table.append(thead);
+
+   const tbody=el("tbody");
+
+   categories.forEach(sr=>{
+    const tr=el("tr");
+
+    tr.append(el("th","",sr));
+
+    const rowCells=categories.map(owner=>matrix.get(sr).get(owner));
+
+    rowCells.forEach(cell=>{
+     tr.append(el("td","",formatCell(cell)));
+    });
+
+    tr.append(
+     el("td","",formatCell(aggregateCells(rowCells)))
+    );
+
+    tbody.append(tr);
+   });
+
+   const totalRow=el("tr");
+   totalRow.append(el("th","","Общо"));
+
+   categories.forEach(owner=>{
+    const columnCells=categories.map(
+     sr=>matrix.get(sr).get(owner)
+    );
+
+    totalRow.append(
+     el("td","",formatCell(aggregateCells(columnCells)))
+    );
+   });
+
+   totalRow.append(
+    el("td","",formatCell(grandTotal))
+   );
+
+   tbody.append(totalRow);
+   table.append(tbody);
+   tableWrap.append(table);
+   result.append(tableWrap);
+
+   result.append(
+    el("p","wurth-answer-note",
+     "Методология: включени са редовете, при които поне SR_Code или SR_CustBelongTo_Code е един от шестте Trade Юг кода. SR_Code показва обработилия поръчката търговец, а SR_CustBelongTo_Code – принадлежността на клиента. „Други“ означава друг непразен код, а „Без код“ – празна стойност. Всеки изходен ред се отчита веднъж. Клиентите се броят уникално по CustomerId. Общите стойности са претеглени от сумарните оборот и GP."
+    )
+   );
+
+   ui.answer.replaceChildren(result);
+   return;
+  }
 
   if(isCustomerReport){
    const byId=new Map();
