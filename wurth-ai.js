@@ -977,7 +977,7 @@ function showData(){
    const mediumRiskCustomers=riskCustomers.filter(c=>c.risk.level==="Среден риск");
 
    const result=el("div","wurth-answer-card");
-   const addFacts=(title,items)=>{
+      const addFacts=(title,items)=>{
     result.append(el("div","wurth-subheading",title));
     const facts=el("div","wurth-answer-facts");
     items.forEach(([label,value])=>{
@@ -986,6 +986,29 @@ function showData(){
      facts.append(item);
     });
     result.append(facts);
+   };
+   const addCustomerComparisons=items=>{
+    result.append(el("div","wurth-subheading","Показатели на клиента · YTD спрямо PY"));
+    const grid=el("div","wurth-customer-comparison-grid");
+    items.forEach(item=>{
+     const tone=item.currentValue===null||item.previousValue===null
+      ?"neutral"
+      :item.currentValue>item.previousValue
+       ?"good"
+       :item.currentValue<item.previousValue
+        ?"bad"
+        :"neutral";
+     const card=el("div","wurth-customer-comparison");
+     card.append(
+      el("span","wurth-customer-comparison-label",item.label),
+      el("strong","wurth-customer-current",item.currentText),
+      el("span","wurth-customer-previous","PY · "+item.previousText),
+      el("span","wurth-customer-delta "+tone,
+       (tone==="good"?"▲ ":tone==="bad"?"▼ ":"• ")+item.deltaText)
+     );
+     grid.append(card);
+    });
+    result.append(grid);
    };
    const addSection=(title,items,formatter,limit=5)=>{
     if(!items.length){
@@ -1063,24 +1086,52 @@ function showData(){
         ?"Влошена рентабилност"
         :"Без промяна на GP%";
 
-     addFacts("Показатели на клиента",[
+          addFacts("Идентификация на клиента",[
       ["CustomerId",c.id],
-      ["SR код",c.owner||"Няма данни"],
-      ["Оборот YTD",money(c.to)],
-      ["Оборот PY",money(c.toPY)],
-      ["Промяна на оборота",signedMoney(turnoverDelta)],
-      ["Ръст на оборота",pct(growth(c))],
-      ["GP YTD",money(c.gp)],
-      ["GP PY",money(c.gpPY)],
-      ["Промяна на GP",signedMoney(gpDelta)],
-      ["GP% YTD",pct(currentMargin)],
-      ["GP% PY",pct(previousMargin)],
-      ["Промяна на GP%",percentagePoints(marginDelta)],
-            ["Количество YTD",fmt(c.qty)],
-      ["Количество PY",fmt(c.qtyPY)],
-      ["Промяна на количествата",signedCount(quantityDelta)],
-      ["Различни артикули YTD · сбор по редове",fmt(c.arts)],
-      ["Различни артикули PY · сбор по редове",fmt(c.artsPY)]
+      ["SR код",c.owner||"Няма данни"]
+     ]);
+
+     addCustomerComparisons([
+      {
+       label:"Оборот",
+       currentValue:c.to,
+       previousValue:c.toPY,
+       currentText:money(c.to),
+       previousText:money(c.toPY),
+       deltaText:signedMoney(turnoverDelta)
+      },
+      {
+       label:"GP",
+       currentValue:c.gp,
+       previousValue:c.gpPY,
+       currentText:money(c.gp),
+       previousText:money(c.gpPY),
+       deltaText:signedMoney(gpDelta)
+      },
+      {
+       label:"GP%",
+       currentValue:currentMargin,
+       previousValue:previousMargin,
+       currentText:pct(currentMargin),
+       previousText:pct(previousMargin),
+       deltaText:percentagePoints(marginDelta)
+      },
+      {
+       label:"Количество",
+       currentValue:c.qty,
+       previousValue:c.qtyPY,
+       currentText:fmt(c.qty),
+       previousText:fmt(c.qtyPY),
+       deltaText:signedCount(quantityDelta)
+      },
+      {
+       label:"Различни артикули · сбор по редове",
+       currentValue:c.arts,
+       previousValue:c.artsPY,
+       currentText:fmt(c.arts),
+       previousText:fmt(c.artsPY),
+       deltaText:signedCount(c.arts-c.artsPY)
+      }
      ]);
 
      addFacts("Оценка на развитието",[
