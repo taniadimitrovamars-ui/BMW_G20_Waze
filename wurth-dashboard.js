@@ -514,12 +514,26 @@ window.wurthReps=function(container,headers,rows){
 
        const growth=x.py!==0?(x.to/x.py-1)*100:null;
 
+              const turnoverBox=el("div");
+       turnoverBox.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px";
+
+       [
+        ["Оборот YTD",money(x.to)],
+        ["Оборот PY",money(x.py)]
+       ].forEach(([label,value])=>{
+        const fact=el("div","wurth-answer-fact");
+        fact.style.display="block";
+        fact.append(
+         el("span","wurth-kpi-label",label),
+         el("strong","wurth-kpi-value",value)
+        );
+        turnoverBox.append(fact);
+       });
+
        const values=[
         ["Клиент",x.name],
         ["CustomerId",x.id],
         ["Търговец",r.code],
-        ["Оборот YTD",money(x.to)],
-        ["Оборот PY",money(x.py)],
         ["Промяна на оборота",signed(delta)],
         ["Ръст на оборота",growth===null?"—":growth.toLocaleString("bg-BG",{maximumFractionDigits:1})+"%"],
         ["GP YTD",money(x.gp)],
@@ -538,7 +552,7 @@ window.wurthReps=function(container,headers,rows){
         factsBox.append(fact);
        });
 
-       profile.replaceChildren(factsBox);
+       profile.replaceChildren(turnoverBox,factsBox);
       });
 
       item.append(name,metrics,profileButton,profile);
