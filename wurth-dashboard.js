@@ -675,10 +675,11 @@ window.wurthSplitBonus=function(headers,rows){
  };
  const bonus=new Map();
  if(sr<0||id<0)return {rows,bonus};
- const cleaned=rows.map(row=>{
+  const cleaned=rows.map(row=>{
   if(!codes.has(String(row[sr]??"").trim().replace(/\.0$/,"")))return row;
   const copy=row.slice();
   const key=String(row[id]??"").trim().replace(/\.0$/,"");
+  let changed=false;
   periods.forEach(p=>{
    if(p.to<0)return;
    const to=num(row[p.to]),gp=p.gp>=0?num(row[p.gp]):0;
@@ -686,10 +687,12 @@ window.wurthSplitBonus=function(headers,rows){
    const item=bonus.get(key)||{ytd:0,py:0};
    item[p.key]+=to;
    bonus.set(key,item);
+   changed=true;
    [p.to,p.gp,...p.other].forEach(i=>{if(i>=0)copy[i]=0;});
   });
-  return copy;
- });
+  const empty=periods.every(p=>[p.to,p.gp].every(i=>i<0||num(copy[i])===0));
+  return changed&&empty?null:copy;
+ }).filter(row=>row!==null);
  return {rows:cleaned,bonus};
 };
 window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
