@@ -1505,7 +1505,7 @@ profile.replaceChildren(identityBox,factsBox);
  container.prepend(box);
 };
 
-window.wurthAreaManager=function(container,headers,rows,selectedCodes){
+window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOpen){
  if(!container)return;
 
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
@@ -1771,19 +1771,42 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
   checkboxes.append(label);
  });
 
- const selectionSummary=el("div","wurth-kpi-label",
+  const selectionSummary=el("div","wurth-kpi-label",
   "Избрани портфейли: "+selected.length+" от "+codes.length
  );
  selectionSummary.style.cssText="margin-top:8px";
 
- selector.append(selectorTitle,selectorActions,checkboxes,selectionSummary);
+ const openAnalysis=el(
+  "button",
+  "btn secondary small",
+  "ОТВОРИ АНАЛИЗА · "+selected.length+" КОДА"
+ );
+ openAnalysis.type="button";
+ openAnalysis.disabled=selected.length===0;
+ openAnalysis.style.cssText="width:100%;margin-top:10px;background-color:#2563eb;color:#ffffff;border-color:#1d4ed8;font-weight:900";
+ openAnalysis.addEventListener("click",()=>{
+  if(!selected.length)return;
+  window.wurthAreaManager(container,headers,rows,selected.slice(),true);
+ });
+
+ selector.append(selectorTitle,selectorActions,checkboxes,selectionSummary,openAnalysis);
 
  if(!selected.length){
   container.replaceChildren(
    heading,
    note,
    selector,
-   el("div","wurth-empty","Избери поне един търговски код, за да се изчислят резултатите.")
+   el("div","wurth-empty","Избери поне един търговски код, за да отвориш анализа.")
+  );
+  return;
+ }
+
+ if(!analysisOpen){
+  container.replaceChildren(
+   heading,
+   note,
+   selector,
+   el("div","wurth-empty","Избрани са "+selected.length+" портфейла. Натисни „ОТВОРИ АНАЛИЗА“, за да заредиш управленския преглед.")
   );
   return;
  }
