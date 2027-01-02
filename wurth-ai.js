@@ -12,7 +12,8 @@
  const state={fileName:"",workbook:[],sheetName:"",rows:[],headers:[],dataRows:[],headerIndex:0};
   const ui={
   file:$("wurthExcelFile"),sheet:$("wurthSheetSelect"),status:$("wurthExcelStatus"),
-  details:$("wurthFileDetails"),summary:$("wurthExcelSummary"),preview:$("wurthExcelPreview"),
+    details:$("wurthFileDetails"),fileMetrics:$("wurthFileMetrics"),
+  summary:$("wurthExcelSummary"),preview:$("wurthExcelPreview"),
   areaManager:$("wurthAreaManager"),
   quickQuestion: $("wurthQuickQuestion"),
   question:$("wurthQuestion"),answer:$("wurthAnswer"),clear:$("wurthClearFile"),ask:$("wurthAskButton")
@@ -252,7 +253,8 @@
    grid.append(card);
   });
 
-  ui.summary.append(grid);
+    grid.style.cssText="gap:6px;margin:8px 0 10px";
+  ui.fileMetrics?.replaceChildren(grid);
     window.wurthDashboard?.(ui.summary,state.headers,countedRows());
   if(ui.areaManager)window.wurthAreaManager?.(ui.areaManager,state.headers,countedRows());
 
@@ -299,7 +301,7 @@
   table.append(t);
   ui.preview.append(table);
 
-  ui.details.textContent=state.fileName+" · "+state.dataRows.length+" реда · показани първите "+Math.min(12,state.dataRows.length);
+    ui.details.textContent=state.fileName;
  }
 
   function renderQuickQuestions(){
