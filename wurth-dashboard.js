@@ -760,7 +760,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const heading=el(
   embedded?"div":"summary",
   "wurth-subheading",
-  embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ"
+    embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · УПРАВЛЕНСКИ ПРЕГЛЕД"
  );
  heading.style.cssText="cursor:pointer;font-weight:950;list-style-position:inside";
  const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
@@ -785,23 +785,17 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  });
  box.append(kpis);
 
-    const actionPlanButton=el(
-   "button",
-   "btn secondary small",
-   "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
-  );
-  actionPlanButton.type="button";
-    actionPlanButton.style.setProperty("width","100%","important");
-  actionPlanButton.style.setProperty("margin","4px 0 8px","important");
-  actionPlanButton.style.setProperty("background-color","#ea580c","important");
-  actionPlanButton.style.setProperty("color","#ffffff","important");
-  actionPlanButton.style.setProperty("border-color","#c2410c","important");
-  actionPlanButton.style.setProperty("font-weight","800","important");
+     const actionPlanPanel=el("div");
+ actionPlanPanel.style.cssText="display:block;margin:8px 0 16px";
 
- const actionPlanPanel=el("div");
- actionPlanPanel.style.cssText="display:none;margin:8px 0 12px";
+ const actionPlanHeading=el(
+  "div",
+  "wurth-subheading",
+  "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" КЛИЕНТА"
+ );
+ actionPlanHeading.style.cssText="margin:12px 0 8px;font-weight:950";
 
-    const actionPlanFilter=el("input");
+ const actionPlanFilter=el("input");
  actionPlanFilter.type="search";
  actionPlanFilter.placeholder="🔍 Въведи номер на търговец...";
  actionPlanFilter.setAttribute("aria-label","Търсене по номер на търговец");
@@ -997,28 +991,31 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 
   actionPlanFilter.addEventListener("input",renderActionPlan);
 
- actionPlanButton.addEventListener("click",()=>{
-  const opened=actionPlanPanel.style.display!=="block";
+ renderActionPlan();
 
-  actionPlanPanel.style.display=opened?"block":"none";
+ box.append(actionPlanHeading,actionPlanPanel);
 
-  actionPlanButton.textContent=opened
-   ?"Скрий плана за действие"
-   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+  const repsHeading=el(
+  "div",
+  "wurth-subheading",
+  "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ"
+ );
+ repsHeading.style.cssText="margin:16px 0 8px;font-weight:950";
 
-  if(opened)renderActionPlan();
- });
-
- box.append(actionPlanButton,actionPlanPanel);
+ const repsPanel=el("div");
+ repsPanel.style.display="block";
 
  const controls=el("div");
  controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0";
+
  const search=el("input");
  search.type="search";
  search.placeholder="🔍 Търси код на търговец...";
  search.style.flex="1 1 180px";
+
  const sort=el("select");
  sort.style.flex="1 1 180px";
+
  [
   ["to","По оборот"],
   ["diff","Най-голям спад"],
@@ -1030,24 +1027,9 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
   option.value=value;
   sort.append(option);
  });
+
  controls.append(search,sort);
-  const repsToggle=el("button","btn secondary small","РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾");
- repsToggle.type="button";
-  repsToggle.style.cssText="width:100%;text-align:left;margin-top:12px";
- repsToggle.style.setProperty("background-color","#f59e0b","important");
- repsToggle.style.setProperty("color","#1f2937","important");
- repsToggle.style.setProperty("border-color","#d97706","important");
- repsToggle.style.setProperty("font-weight","800","important");
- const repsPanel=el("div");
- repsPanel.style.display="none";
- repsToggle.addEventListener("click",()=>{
-  const opened=repsPanel.style.display==="none";
-  repsPanel.style.display=opened?"block":"none";
-  repsToggle.textContent=opened
-   ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▴"
-   :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾";
- });
- box.append(repsToggle,repsPanel);
+ box.append(repsHeading,repsPanel);
  repsPanel.append(controls);
 
  const out=el("div","wurth-metric-list");
