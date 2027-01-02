@@ -1868,13 +1868,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  const matrixData=all.filter(rep=>rep.growth!==null&&marginDelta(rep)!==null);
   const maxGrowth=Math.max(1,...matrixData.map(rep=>Math.abs(rep.growth*100)));
   const maxMargin=Math.max(1,...matrixData.map(rep=>Math.abs(marginDelta(rep))));
- const selectedWeightedMargin=total.to!==0?total.gp/total.to:null;
- const averageTurnover=all.length?total.to/all.length:0;
- const benchmarkMargin=total.to!==0?total.gp/total.to:null;
- const benchmarkGap=rep=>rep.margin!==null&&benchmarkMargin!==null
-  ?(rep.margin-benchmarkMargin)*100
-  :null;
- const maxBenchmarkGap=Math.max(1,...matrixData.map(rep=>Math.abs(benchmarkGap(rep)??0)));
+  const selectedWeightedMargin=total.to!==0?total.gp/total.to:null;
  const averageTurnover=all.length?total.to/all.length:0;
 
  const makeDeltaBar=(value,max,color)=>{
