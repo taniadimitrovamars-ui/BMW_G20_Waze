@@ -1036,7 +1036,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
     "wurth-kpi-label",
     "Оборот YTD "+money(item.to)+
     " · PY "+money(item.py)+
-    " · Разлика "+money(item.gap)+
+    " · Разлика "+signed(item.to-item.py)+
     (item.growth===null
      ?""
      :" · "+(item.growth>0?"+":"")+item.growth.toFixed(1)+"%")
@@ -1088,7 +1088,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
      "Приоритет: "+item.priorityLabel,
      "Оборот YTD: "+money(item.to)+
      " | PY: "+money(item.py)+
-     " | Разлика: "+money(item.gap),
+     " | Разлика: "+signed(item.to-item.py),
      "Сигнали: "+(item.signals.join(" · ")||"Няма"),
      "Действие: "+item.action,
      ""
