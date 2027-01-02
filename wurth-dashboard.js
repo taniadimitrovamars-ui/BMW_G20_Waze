@@ -1620,52 +1620,62 @@ profile.replaceChildren(identityBox,factsBox);
  footer.style.marginTop="10px";
  repsPanel.append(footer);
 
+  actionPlanHeading.remove();
+ actionPlanPanel.remove();
+ repsHeading.remove();
+ repsPanel.remove();
+
+ const planButton=el(
+  "button",
+  "btn secondary small",
+  "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
+ );
+ planButton.type="button";
+ planButton.style.setProperty("width","100%","important");
+ planButton.style.setProperty("margin","4px 0 8px","important");
+ planButton.style.setProperty("background-color","#ea580c","important");
+ planButton.style.setProperty("color","#ffffff","important");
+ planButton.style.setProperty("border-color","#c2410c","important");
+ planButton.style.setProperty("font-weight","800","important");
+
+ const repsButton=el(
+  "button",
+  "btn secondary small",
+  "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾"
+ );
+ repsButton.type="button";
+ repsButton.style.cssText="width:100%;text-align:left;margin-top:12px";
+ repsButton.style.setProperty("background-color","#f59e0b","important");
+ repsButton.style.setProperty("color","#1f2937","important");
+ repsButton.style.setProperty("border-color","#d97706","important");
+ repsButton.style.setProperty("font-weight","800","important");
+
+ actionPlanPanel.style.display="none";
+ repsPanel.style.display="none";
+ actionPlanPanel.prepend(actionPlanHeading);
+ repsPanel.prepend(repsHeading);
+
+ planButton.addEventListener("click",()=>{
+  const opened=actionPlanPanel.style.display==="none";
+  actionPlanPanel.style.display=opened?"block":"none";
+  planButton.textContent=opened
+   ?"Скрий плана за действие"
+   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+ });
+
+ repsButton.addEventListener("click",()=>{
+  const opened=repsPanel.style.display==="none";
+  repsPanel.style.display=opened?"block":"none";
+  repsButton.textContent=opened
+   ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▴"
+   :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾";
+ });
+
  if(embedded){
+  box.append(planButton,actionPlanPanel,repsButton,repsPanel);
   container.prepend(box);
  }else{
-  const buttons=el("div");
-  buttons.style.cssText="display:grid;gap:9px;margin:12px 0";
-
-  const planButton=el(
-   "button",
-   "btn",
-   "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
-  );
-  planButton.type="button";
-  planButton.style.cssText="width:100%;background:#ea580c;color:#ffffff;border:1px solid #c2410c;font-weight:950";
-
-  const repsButton=el(
-   "button",
-   "btn",
-   "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▾"
-  );
-  repsButton.type="button";
-  repsButton.style.cssText="width:100%;background:#f59e0b;color:#1f2937;border:1px solid #d97706;font-weight:950";
-
-  actionPlanPanel.style.display="none";
-  repsPanel.style.display="none";
-
-  actionPlanPanel.prepend(actionPlanHeading);
-  repsPanel.prepend(repsHeading);
-
-  planButton.addEventListener("click",()=>{
-   const opened=actionPlanPanel.style.display==="none";
-   actionPlanPanel.style.display=opened?"block":"none";
-   planButton.textContent=opened
-    ?"СКРИЙ ПЛАНА ЗА ДЕЙСТВИЕ"
-    :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
-  });
-
-  repsButton.addEventListener("click",()=>{
-   const opened=repsPanel.style.display==="none";
-   repsPanel.style.display=opened?"block":"none";
-   repsButton.textContent=opened
-    ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▴"
-    :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▾";
-  });
-
-  buttons.append(planButton,repsButton);
-  dashboard.append(box,buttons,actionPlanPanel,repsPanel);
+  dashboard.append(box,planButton,actionPlanPanel,repsButton,repsPanel);
   container.prepend(dashboard);
  }
 };
