@@ -1140,7 +1140,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  });
 
  controls.append(search,sort);
- box.append(repsHeading,repsPanel);
+   if(embedded)box.append(repsHeading,repsPanel);
  repsPanel.append(controls);
 
  const out=el("div","wurth-metric-list");
