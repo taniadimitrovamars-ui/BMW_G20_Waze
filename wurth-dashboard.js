@@ -815,7 +815,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
   r.active=customers.filter(x=>x.to>0).length;
   r.totalCustomers=customers.length;
   r.noSales=customers.filter(x=>x.py>0&&x.to<=0).length;
-  r.declining=customers.filter(x=>x.py>0&&x.to<x.py).length;
+    r.declining=customers.filter(x=>x.to>0&&x.py>0&&x.to<x.py).length;
   r.growing=customers.filter(x=>x.to>x.py).length;
  });
 
@@ -1224,7 +1224,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
     "Приоритет: "+item.priorityLabel,
     "Оборот YTD: "+money(item.to)+
     " | PY: "+money(item.py)+
-    " | Разлика: "+money(item.gap)+
+    " | Разлика: "+signed(item.to-item.py)+
     (item.growth===null
      ?""
      :" | Ръст: "+(item.growth>0?"+":"")+item.growth.toFixed(1)+"%"),
@@ -1721,7 +1721,7 @@ profile.replaceChildren(identityBox,factsBox);
         "wurth-kpi-label",
         "Оборот YTD "+money(planItem.to)+
         " · PY "+money(planItem.py)+
-        " · Разлика "+money(planItem.gap)+
+        " · Разлика "+signed(planItem.to-planItem.py)+
         (planItem.growth===null
          ?""
          :" · Ръст "+(planItem.growth>0?"+":"")+planItem.growth.toFixed(1)+"%")
