@@ -1508,10 +1508,6 @@ profile.replaceChildren(identityBox,factsBox);
 window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  if(!container)return;
 
-  const codes=["2097","2091","2018","2038","2015","4006"];
- const selected=Array.isArray(selectedCodes)
-  ?codes.filter(code=>selectedCodes.includes(code))
-  :codes;
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
  const c={
   owner:col("SR_CustBelongTo_Code"),
@@ -1521,6 +1517,21 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
   gp:col("GP(PFEP) YTD"),
   gpPY:col("GP(PFEP) YTD PY")
  };
+
+ const codeSet=new Set();
+
+ if(c.owner>=0){
+  rows.forEach(row=>{
+   const code=String(row[c.owner]??"").trim().replace(/\.0$/,"");
+   if(code&&code!=="-")codeSet.add(code);
+  });
+ }
+
+ const codes=[...codeSet].sort((a,b)=>a.localeCompare(b,"bg",{numeric:true}));
+
+ const selected=Array.isArray(selectedCodes)
+  ?codes.filter(code=>selectedCodes.includes(code))
+  :[];
 
  const el=(tag,cls,text)=>{
   const node=document.createElement(tag);
