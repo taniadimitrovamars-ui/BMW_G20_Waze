@@ -685,7 +685,7 @@ function showData(){
     ])
    );
 
-   state.dataRows.forEach(row=>{
+      window.wurthSplitBonus(state.headers,state.dataRows).rows.forEach(row=>{
     const srRaw=safeText(row[srCodeColumn]).trim();
     const ownerRaw=safeText(row[ownerCodeColumn]).trim();
 
@@ -870,8 +870,9 @@ function showData(){
    }
 
    const tradeYugCodes=new Set(["2097","2091","2018","2038","2015","4006"]);
-   const byId=new Map();
-   state.dataRows.forEach(row=>{
+      const byId=new Map();
+   const split=window.wurthSplitBonus(state.headers,state.dataRows);
+   split.rows.forEach(row=>{
     const ownerCode=safeText(row[customerColumns.owner]).trim();
     if(!tradeYugCodes.has(ownerCode))return;
 
@@ -1071,9 +1072,11 @@ function showData(){
 
    if(matched.length){
     result.append(el("div","wurth-answer-title",matched.length===1?"КЛИЕНТСКИ ПРОФИЛ":"НАМЕРЕНИ КЛИЕНТИ · "+matched.length));
-    addSection("Резултати",matched,c=>
-     money(c.to)+" · Δ "+signedMoney(change(c))+" · GP "+pct(margin(c)),5
-    );
+        addSection("Резултати",matched,c=>{
+     const bonus=split.bonus.get(c.id.replace(/\.0$/,""));
+     return money(c.to)+" · Δ "+signedMoney(change(c))+" · GP "+pct(margin(c))+
+      (bonus?" · Бонуси YTD "+money(bonus.ytd)+" · PY "+money(bonus.py)+" · нетен оборот YTD "+money(c.to+bonus.ytd):"");
+    },5);
         if(matched.length===1){
      const c=matched[0];
      const turnoverDelta=change(c);
