@@ -864,15 +864,15 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const totalCustomers=all.reduce((a,r)=>a+r.totalCustomers,0);
  const activeCustomers=all.reduce((a,r)=>a+r.active,0);
  const noSales=all.reduce((a,r)=>a+r.noSales,0);
-    const dashboard=embedded?null:el("div");
- const box=el(embedded?"div":"details");
+     const dashboard=embedded?null:el("div");
+ const box=el("div");
  box.style.cssText="margin:12px 0;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
  const heading=el(
-  embedded?"div":"summary",
+  "div",
   "wurth-subheading",
   embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · УПРАВЛЕНЧЕСКИ ПРЕГЛЕД"
  );
- heading.style.cssText="cursor:pointer;font-weight:950;list-style-position:inside";
+ heading.style.cssText=embedded?"cursor:pointer;font-weight:950;list-style-position:inside":"font-weight:950";
  const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
  note.style.cssText="margin:8px 0 10px;line-height:1.5";
  if(embedded)box.append(heading,note);
@@ -1675,7 +1675,7 @@ profile.replaceChildren(identityBox,factsBox);
   box.append(planButton,actionPlanPanel,repsButton,repsPanel);
   container.prepend(box);
  }else{
-  dashboard.append(box,planButton,actionPlanPanel,repsButton,repsPanel);
+  dashboard.append(box);
   container.prepend(dashboard);
  }
 };
@@ -1983,18 +1983,18 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
   checkboxes.append(label);
  });
 
- selectorSearch.addEventListener("input",()=>{
+  selectorSearch.addEventListener("input",()=>{
   const query=selectorSearch.value.trim().toLowerCase();
 
   Array.from(checkboxes.children).forEach(label=>{
-   label.hidden=!label.dataset.code.includes(query);
+   label.style.display=label.dataset.code.includes(query)?"flex":"none";
   });
  });
 
+  const initialQuery=String(selectorQuery??"").trim().toLowerCase();
+
  Array.from(checkboxes.children).forEach(label=>{
-  label.hidden=!label.dataset.code.includes(
-   String(selectorQuery??"").trim().toLowerCase()
-  );
+  label.style.display=label.dataset.code.includes(initialQuery)?"flex":"none";
  });
 
  const selectionSummary=el(
