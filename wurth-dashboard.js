@@ -2115,10 +2115,16 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
 
  insightsSection.append(insights);
 
-  const teamSection=section(
-  "05 · PORTFOLIO DETAILS",
-  "Подробни резултати за избраните портфейли. Можеш да търсиш и сортираш."
- );
+   const teamSection=el("details");
+ teamSection.style.cssText="margin-top:18px;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
+
+ const teamSummary=el("summary","wurth-subheading","05 · PORTFOLIO DETAILS");
+ teamSummary.style.cssText="cursor:pointer;margin:0;font-size:12px;letter-spacing:.5px;font-weight:950";
+
+ const teamNote=el("div","wurth-kpi-label","Подробни резултати за избраните портфейли. Можеш да търсиш и сортираш.");
+ teamNote.style.cssText="line-height:1.5;margin-top:8px;white-space:normal";
+
+ teamSection.append(teamSummary,teamNote);
 
  const controls=el("div");
  controls.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:8px 0";
