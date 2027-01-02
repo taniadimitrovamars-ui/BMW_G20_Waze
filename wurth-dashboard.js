@@ -2398,7 +2398,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
  search.type="search";
  search.placeholder="Търси код...";
  search.setAttribute("aria-label","Търси търговец по код");
- search.style.cssText="width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:12px";
+   search.style.cssText="width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:16px";
 
  const sort=el("select");
  sort.setAttribute("aria-label","Сортиране на търговците");
