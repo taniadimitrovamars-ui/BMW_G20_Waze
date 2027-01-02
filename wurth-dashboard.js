@@ -2033,8 +2033,11 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
   insights.append(item);
  };
 
- const decliningReps=all.filter(rep=>rep.growth!==null&&rep.growth<0)
+  const decliningReps=all.filter(rep=>rep.growth!==null&&rep.growth<0)
   .sort((a,b)=>a.growth-b.growth);
+
+ const turnoverLosses=all.filter(rep=>rep.py>rep.to&&rep.py>0)
+  .sort((a,b)=>(a.to-a.py)-(b.to-b.py));
 
  const marginRisk=all.filter(rep=>marginDelta(rep)!==null&&marginDelta(rep)<-0.5)
   .sort((a,b)=>marginDelta(a)-marginDelta(b));
@@ -2042,11 +2045,26 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  const noSalesReps=all.filter(rep=>rep.noSales>0)
   .sort((a,b)=>b.noSales-a.noSales);
 
+ const turnoverWinners=all.filter(rep=>rep.to>rep.py&&rep.py>0)
+  .sort((a,b)=>(b.to-b.py)-(a.to-a.py));
+
+ const marginLeaders=all.filter(rep=>rep.margin!==null&&companyWeightedMargin!==null&&rep.margin>companyWeightedMargin)
+  .sort((a,b)=>b.margin-a.margin);
+
  if(decliningReps.length){
   const rep=decliningReps[0];
   addInsight(
    "Най-голям относителен спад · "+rep.code,
    "Оборотът е "+signed(rep.growth*100)+"% спрямо PY. Провери клиентите с най-голям отрицателен принос.",
+   "danger"
+  );
+ }
+
+ if(turnoverLosses.length){
+  const rep=turnoverLosses[0];
+  addInsight(
+   "Най-голяма загуба на оборот · "+rep.code,
+   "YTD оборотът е с "+money(rep.py-rep.to)+" под PY. Това е най-голямото абсолютно намаление сред избраните портфейли.",
    "danger"
   );
  }
@@ -2066,6 +2084,24 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
    "Клиенти без текущ оборот · "+rep.code,
    rep.noSales+" клиента с положителен PY оборот нямат положителен YTD оборот.",
    "warn"
+  );
+ }
+
+ if(turnoverWinners.length){
+  const rep=turnoverWinners[0];
+  addInsight(
+   "Най-голям положителен принос · "+rep.code,
+   "Оборотът е нараснал с "+money(rep.to-rep.py)+" спрямо PY ("+signed(rep.growth*100)+"%).",
+   "good"
+  );
+ }
+
+ if(marginLeaders.length){
+  const rep=marginLeaders[0];
+  addInsight(
+   "GP% над фирменото ниво · "+rep.code,
+   "GP% YTD: "+percent(rep.margin)+" · фирмено среднопретеглено ниво: "+percent(companyWeightedMargin)+" · преднина: "+signed((rep.margin-companyWeightedMargin)*100)+" п.п.",
+   "good"
   );
  }
 
