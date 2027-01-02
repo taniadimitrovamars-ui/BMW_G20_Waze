@@ -2294,7 +2294,10 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
  );
  limitation.style.cssText="margin-top:6px;line-height:1.5;white-space:normal";
 
-  container.replaceChildren(
+   const customerAnalysis=el("div");
+ window.wurthReps(customerAnalysis,headers,rows,selected,true);
+
+ container.replaceChildren(
   heading,
   note,
   selector,
@@ -2303,6 +2306,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
   matrixSection,
   healthSection,
   insightsSection,
+  customerAnalysis,
   teamSection,
   footer,
   limitation
