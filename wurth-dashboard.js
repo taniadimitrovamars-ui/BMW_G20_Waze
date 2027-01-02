@@ -864,17 +864,19 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const totalCustomers=all.reduce((a,r)=>a+r.totalCustomers,0);
  const activeCustomers=all.reduce((a,r)=>a+r.active,0);
  const noSales=all.reduce((a,r)=>a+r.noSales,0);
-    const box=el(embedded?"div":"details");
+    const dashboard=embedded?null:el("div");
+ const box=el(embedded?"div":"details");
  box.style.cssText="margin:12px 0;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
  const heading=el(
   embedded?"div":"summary",
   "wurth-subheading",
-    embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · УПРАВЛЕНСКИ ПРЕГЛЕД"
+  embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · УПРАВЛЕНЧЕСКИ ПРЕГЛЕД"
  );
  heading.style.cssText="cursor:pointer;font-weight:950;list-style-position:inside";
  const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
  note.style.cssText="margin:8px 0 10px;line-height:1.5";
- box.append(heading,note);
+ if(embedded)box.append(heading,note);
+ else box.append(heading);
 
  const kpis=el("div","wurth-answer-facts");
  kpis.style.margin="10px 0 14px";
