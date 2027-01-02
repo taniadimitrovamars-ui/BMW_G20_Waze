@@ -650,6 +650,48 @@ const read=(row,index)=>index>=0?num(row[index]):null;
  container.prepend(box);
 };
 
+window.wurthSplitBonus=function(headers,rows){
+ const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
+ const sr=col("SR_Code"),id=col("CustomerId");
+ const periods=[
+  {key:"ytd",to:col("TO YTD"),gp:col("GP(PFEP) YTD"),other:[col("QTY YTD"),col("Diff Arts YTD")]},
+  {key:"py",to:col("TO YTD PY"),gp:col("GP(PFEP) YTD PY"),other:[col("QTY YTD PY"),col("Diff Atrs YTD PY")]}
+ ];
+ const codes=new Set(["2091","2425"]);
+ const num=v=>{
+  if(typeof v==="number")return Number.isFinite(v)?v:0;
+  let s=String(v??"").trim().replace(/[\s\u00a0€]/g,"");
+  if(s.includes(",")&&s.includes(".")){
+   s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  }else if(s.indexOf(",")!==s.lastIndexOf(",")){
+   s=s.replace(/,/g,"");
+  }else if(s.indexOf(".")!==s.lastIndexOf(".")){
+   s=s.replace(/\./g,"");
+  }else{
+   s=s.replace(",",".");
+  }
+  const n=Number(s);
+  return Number.isFinite(n)?n:0;
+ };
+ const bonus=new Map();
+ if(sr<0||id<0)return {rows,bonus};
+ const cleaned=rows.map(row=>{
+  if(!codes.has(String(row[sr]??"").trim().replace(/\.0$/,"")))return row;
+  const copy=row.slice();
+  const key=String(row[id]??"").trim().replace(/\.0$/,"");
+  periods.forEach(p=>{
+   if(p.to<0)return;
+   const to=num(row[p.to]),gp=p.gp>=0?num(row[p.gp]):0;
+   if(!(to<0||(to===0&&gp<0)))return;
+   const item=bonus.get(key)||{ytd:0,py:0};
+   item[p.key]+=to;
+   bonus.set(key,item);
+   [p.to,p.gp,...p.other].forEach(i=>{if(i>=0)copy[i]=0;});
+  });
+  return copy;
+ });
+ return {rows:cleaned,bonus};
+};
 window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
   const c={
@@ -668,14 +710,8 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  };
   if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
 
- if(c.srCode>=0){
-  const bonusCodes=new Set(["2091","2425"]);
-  rows=rows.filter(r=>
-   !bonusCodes.has(
-    String(r[c.srCode]??"").trim().replace(/\.0$/,"")
-   )
-  );
- }
+  const split=window.wurthSplitBonus(headers,rows);
+ rows=split.rows;
 
  if(Array.isArray(selectedCodes)){
   rows=rows.filter(r=>
@@ -1462,11 +1498,13 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 
       const name=el("div","wurth-metric-name",x.name+" · ID "+x.id);
 
+            const bonus=split.bonus.get(x.id.replace(/\.0$/,""));
       const metrics=el("div","wurth-kpi-label",
        "Оборот YTD "+money(x.to)+
        " · Δ "+signed(delta)+
        " · GP "+money(x.gp)+
-       " · GP% "+(margin===null?"—":(margin*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%")
+       " · GP% "+(margin===null?"—":(margin*100).toLocaleString("bg-BG",{maximumFractionDigits:1})+"%")+
+       (bonus?" · Бонуси YTD "+money(bonus.ytd)+" · PY "+money(bonus.py)+" · нетен оборот YTD "+money(x.to+bonus.ytd):"")
       );
       metrics.style.cssText="margin:5px 0 7px";
 
@@ -1772,6 +1810,7 @@ profile.replaceChildren(identityBox,factsBox);
 
 window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOpen,selectorOpen,selectorQuery){
  if(!container)return;
+ rows=window.wurthSplitBonus(headers,rows).rows;
 
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
  const c={
