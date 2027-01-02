@@ -1591,7 +1591,21 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
   }
   customer.to+=to;
   customer.py+=py;
- });
+  });
+
+  const companyPortfolioTurnover=new Map();
+  let companyTo=0,companyGp=0;
+  rows.forEach(row=>{
+   const owner=String(row[c.owner]??"").trim().replace(/\.0$/,"");
+   if(!owner||owner==="-")return;
+   const to=num(row[c.to]);
+   const gp=num(row[c.gp]);
+   companyTo+=to;
+   companyGp+=gp;
+   companyPortfolioTurnover.set(owner,(companyPortfolioTurnover.get(owner)||0)+to);
+  });
+  const companyWeightedMargin=companyTo!==0?companyGp/companyTo:null;
+  const averageCompanyTurnover=companyPortfolioTurnover.size?companyTo/companyPortfolioTurnover.size:0;
 
   const all=[...reps.values()].filter(rep=>selected.includes(rep.code));
 
