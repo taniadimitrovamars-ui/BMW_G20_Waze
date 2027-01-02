@@ -177,10 +177,22 @@ window.wurthDashboard=function(container,headers,rows){
  if(col("CustomerId")>=0&&col("SR_CustBelongTo_Code")>=0){window.wurthReps?.(container,headers,rows);return;}
  if(c.name<0||c.to<0||c.py<0||c.gp<0)return;
 
- const num=v=>{
-  if(typeof v==="number")return v;
-  const n=Number(String(v??"").replace(/[\s\u00a0€]/g,"").replace(",","."));
-  return Number.isFinite(n)?n:0;
+  const num=v=>{
+  if(typeof v==="number")return Number.isFinite(v)?v:0;
+  const raw=String(v??"").trim();
+  let s=raw.replace(/[\s\u00a0€%]/g,"");
+  if(s.includes(",")&&s.includes(".")){
+   s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  }else if(s.indexOf(",")!==s.lastIndexOf(",")){
+   s=s.replace(/,/g,"");
+  }else if(s.indexOf(".")!==s.lastIndexOf(".")){
+   s=s.replace(/\./g,"");
+  }else{
+   s=s.replace(",",".");
+  }
+  const n=Number(s);
+  if(!Number.isFinite(n))return 0;
+  return raw.endsWith("%")?n/100:n;
  };
   const el=(tag,cls,text)=>{
   const n=document.createElement(tag);
@@ -228,10 +240,10 @@ window.wurthDashboard=function(container,headers,rows){
  kpis.style.margin="13px 0";
 
  const metrics=[
-  ["ОБОРОТ · 2026",money(to),"2025: "+money(py),"Δ "+signed(to-py,money)+" · "+pct(growth(to,py)),to-py],
-  ["БРУТНА ПЕЧАЛБА · 2026",money(gp),"2025: "+money(gpPY),"Δ "+signed(gp-gpPY,money)+" · "+pct(growth(gp,gpPY)),gp-gpPY],
-  ["ПРЕТЕГЛЕН GP% · 2026",pct(margin),"2025: "+pct(marginPY),"Δ "+(marginChange===null?"—":(marginChange>0?"+":"")+marginChange.toLocaleString("bg-BG",{maximumFractionDigits:1})+" п.п."),marginChange],
-  ["КОЛИЧЕСТВО · 2026",qty.toLocaleString("bg-BG",{maximumFractionDigits:0}),"2025: "+qtyPY.toLocaleString("bg-BG",{maximumFractionDigits:0}),"Δ "+(qty-qtyPY>0?"+":"")+(qty-qtyPY).toLocaleString("bg-BG",{maximumFractionDigits:0})+" · "+pct(growth(qty,qtyPY)),qty-qtyPY]
+    ["ОБОРОТ · YTD",money(to),"PY: "+money(py),"Δ "+signed(to-py,money)+" · "+pct(growth(to,py)),to-py],
+  ["БРУТНА ПЕЧАЛБА · YTD",money(gp),"PY: "+money(gpPY),"Δ "+signed(gp-gpPY,money)+" · "+pct(growth(gp,gpPY)),gp-gpPY],
+  ["ПРЕТЕГЛЕН GP% · YTD",pct(margin),"PY: "+pct(marginPY),"Δ "+(marginChange===null?"—":(marginChange>0?"+":"")+marginChange.toLocaleString("bg-BG",{maximumFractionDigits:1})+" п.п."),marginChange],
+  ["КОЛИЧЕСТВО · YTD",qty.toLocaleString("bg-BG",{maximumFractionDigits:0}),"PY: "+qtyPY.toLocaleString("bg-BG",{maximumFractionDigits:0}),"Δ "+(qty-qtyPY>0?"+":"")+(qty-qtyPY).toLocaleString("bg-BG",{maximumFractionDigits:0})+" · "+pct(growth(qty,qtyPY)),qty-qtyPY]
  ];
 
  metrics.forEach(([label,value,detail,change,delta])=>{
