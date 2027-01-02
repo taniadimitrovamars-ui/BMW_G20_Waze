@@ -735,10 +735,12 @@ window.wurthReps=function(container,headers,rows){
  const totalCustomers=all.reduce((a,r)=>a+r.totalCustomers,0);
  const activeCustomers=all.reduce((a,r)=>a+r.active,0);
  const noSales=all.reduce((a,r)=>a+r.noSales,0);
- const box=el("div");
- const heading=el("div","wurth-subheading","AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ");
+  const box=el("details");
+ box.style.cssText="margin:12px 0;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
+ const heading=el("summary","wurth-subheading","AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ");
+ heading.style.cssText="cursor:pointer;font-weight:950;list-style-position:inside";
  const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
- note.style.margin="0 0 10px";
+ note.style.cssText="margin:8px 0 10px;line-height:1.5";
  box.append(heading,note);
 
  const kpis=el("div","wurth-answer-facts");
