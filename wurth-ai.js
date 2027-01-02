@@ -342,7 +342,7 @@
    "Клиенти с най-нисък GP%",
    "Клиенти с висок риск",
    "Клиенти без положителен оборот през YTD",
-   "Клиенти с оборот само през YTD 2026",
+   "Клиенти с оборот само през YTD",
    "Trade Юг – кръстосана разбивка по търговец и собственик"
   ];
 
@@ -1056,7 +1056,7 @@ function showData(){
      ["Активни клиенти PY",fmt(activePY.length)],
      ["Нетна промяна на активните",signedCount(active.length-activePY.length)]
     ]);
-    addSection("Клиенти с оборот само през YTD 2026",currentOnly,c=>money(c.to)+" · GP "+pct(margin(c)),5);
+        addSection("Клиенти с оборот само през YTD",currentOnly,c=>money(c.to)+" · GP "+pct(margin(c)),5);
     addSection("Клиенти с оборот през PY, но без положителен YTD",lost,c=>money(c.toPY)+" PY · "+money(c.to)+" YTD",5);
     result.append(el("p","wurth-answer-note",
      "Методология: редовете са обединени по CustomerId, включително когато клиентът има повече от един SR_Code. Активен клиент = сумарен оборот YTD над 0. „Само през YTD“ и „без положителен YTD“ са сравнения между двата отчетни периода, не доказателство за нов или окончателно загубен клиент. За реактивация в рамките на 12 месеца е необходима месечна история."
@@ -1067,7 +1067,7 @@ function showData(){
     const name=c.name.toLowerCase();
     const id=c.id.toLowerCase();
     return q.length>=3&&(name.includes(q)||q.includes(name)||(id.length>=4&&(id===q||q.includes(" "+id)||q.endsWith(id))));
-   }).sort((a,b)=>b.to-a);
+      }).sort((a,b)=>b.to-a.to);
 
    if(matched.length){
     result.append(el("div","wurth-answer-title",matched.length===1?"КЛИЕНТСКИ ПРОФИЛ":"НАМЕРЕНИ КЛИЕНТИ · "+matched.length));
@@ -1199,8 +1199,8 @@ function showData(){
     ]);
     addSection("Клиенти с най-висок оборот през PY",lost.sort((a,b)=>b.toPY-a.toPY),c=>money(c.toPY)+" PY · "+money(c.to)+" YTD",10);
     result.append(el("p","wurth-answer-note","Това са клиенти с положителен оборот през PY и нулев или отрицателен сумарен оборот през YTD. Не означава автоматично окончателно прекратено партньорство."));
-   }else if(/нови клиент|нов клиент|нов оборот|само през ytd|само през 2026|първи оборот/.test(q)){
-    result.append(el("div","wurth-answer-title","КЛИЕНТИ С ОБОРОТ САМО ПРЕЗ YTD 2026"));
+      }else if(/нови клиент|нов клиент|нов оборот|само през ytd|само през 20\d\d|първи оборот/.test(q)){
+    result.append(el("div","wurth-answer-title","КЛИЕНТИ С ОБОРОТ САМО ПРЕЗ YTD"));
     addFacts("Обхват",[
      ["Брой клиенти",fmt(currentOnly.length)],
      ["Общ оборот YTD",money(currentOnly.reduce((s,c)=>s+c.to,0))],
@@ -1246,7 +1246,7 @@ function showData(){
      "• Топ клиенти по оборот или GP\n"+
      "• Най-голям ръст или спад на оборота\n"+
      "• Клиенти с най-нисък GP%\n"+
-     "• Клиенти с оборот само през YTD 2026\n"+
+     "• Клиенти с оборот само през YTD\n"+
      "• Клиенти с оборот през PY, но без положителен YTD\n"+
      "• Конкретен клиент по име или CustomerId\n\n"+
      "Забележка: реактивация за 12 месеца изисква месечна история."
