@@ -1933,9 +1933,22 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
     card.append(metric);
    };
 
-   card.append(header);
+      card.append(header);
    addMetric("ПРОМЯНА НА ОБОРОТА",growth,maxGrowth,growthColor,"%");
    addMetric("ПРОМЯНА НА GP%",delta,maxMargin,marginColor," п.п.");
+
+   const benchmarkGap=rep.margin!==null&&selectedWeightedMargin!==null
+    ?(rep.margin-selectedWeightedMargin)*100
+    :null;
+   const benchmarkLine=el("div","","GP% YTD: "+percent(rep.margin)+" · средно претеглено за избраните: "+percent(selectedWeightedMargin)+" · разлика: "+(benchmarkGap===null?"—":signed(benchmarkGap)+" п.п."));
+   benchmarkLine.style.cssText="margin-top:11px;font-size:11px;line-height:1.5;color:var(--muted);white-space:normal";
+   card.append(benchmarkLine);
+
+   if(rep.to>averageTurnover&&benchmarkGap!==null&&benchmarkGap<0){
+    const warning=el("div","","ВИСОК ОБОРОТ · GP% ПОД СРЕДНОТО");
+    warning.style.cssText="display:inline-block;margin-top:8px;padding:6px 9px;border-radius:8px;background:rgba(224,163,59,.13);color:#e0a33b;font-size:10px;font-weight:950;line-height:1.4";
+    card.append(warning);
+   }
    matrixPanel.append(card);
   });
  }else{
