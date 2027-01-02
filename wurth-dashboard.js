@@ -1529,7 +1529,7 @@ profile.replaceChildren(identityBox,factsBox);
  container.prepend(box);
 };
 
-window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOpen){
+window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOpen,selectorOpen,selectorQuery){
  if(!container)return;
 
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
@@ -1755,47 +1755,96 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
  );
  note.style.cssText="line-height:1.5;margin-bottom:10px;white-space:normal";
 
- const selector=el("div");
+  const selector=el("div");
  selector.style.cssText="padding:10px;margin:8px 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)";
 
  const selectorTitle=el("div","wurth-kpi-label","ФИЛТЪР ПО ТЪРГОВСКИ КОДОВЕ");
  selectorTitle.style.cssText="font-weight:900;margin-bottom:8px";
+
+ const selectorDropdown=el("details");
+ selectorDropdown.open=!!selectorOpen;
+ selectorDropdown.style.cssText="border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:9px";
+
+ const selectorSummary=el(
+  "summary",
+  "",
+  "Избери кодове · "+selected.length+" от "+codes.length+" избрани"
+ );
+ selectorSummary.style.cssText="cursor:pointer;font-size:13px;font-weight:850;padding:3px;list-style-position:inside";
+
+ const selectorSearch=el("input");
+ selectorSearch.type="search";
+ selectorSearch.placeholder="Търси търговски код...";
+ selectorSearch.value=String(selectorQuery??"");
+ selectorSearch.setAttribute("aria-label","Търси търговски код");
+ selectorSearch.style.cssText="width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:13px";
 
  const selectorActions=el("div");
  selectorActions.style.cssText="display:flex;gap:7px;margin-bottom:9px";
 
  const selectAll=el("button","btn secondary small","Всички");
  selectAll.type="button";
- selectAll.addEventListener("click",()=>window.wurthAreaManager(container,headers,rows,codes.slice()));
+ selectAll.addEventListener("click",()=>{
+  window.wurthAreaManager(container,headers,rows,codes.slice(),false,true,selectorSearch.value);
+ });
 
  const clearSelection=el("button","btn secondary small","Изчисти");
  clearSelection.type="button";
- clearSelection.addEventListener("click",()=>window.wurthAreaManager(container,headers,rows,[]));
+ clearSelection.addEventListener("click",()=>{
+  window.wurthAreaManager(container,headers,rows,[],false,true,selectorSearch.value);
+ });
 
  selectorActions.append(selectAll,clearSelection);
 
  const checkboxes=el("div");
- checkboxes.style.cssText="display:flex;flex-wrap:wrap;gap:7px";
+ checkboxes.style.cssText="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;padding:2px";
 
  codes.forEach(code=>{
   const label=el("label");
-  label.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:12px;font-weight:800";
+  label.dataset.code=code.toLowerCase();
+  label.style.cssText="display:flex;align-items:center;gap:9px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:13px;font-weight:750";
 
   const checkbox=el("input");
   checkbox.type="checkbox";
   checkbox.checked=selected.includes(code);
+  checkbox.style.cssText="width:17px;height:17px;flex-shrink:0";
   checkbox.addEventListener("change",()=>{
    const next=checkbox.checked
     ?[...selected,code]
     :selected.filter(item=>item!==code);
-   window.wurthAreaManager(container,headers,rows,next);
+
+   window.wurthAreaManager(
+    container,
+    headers,
+    rows,
+    next,
+    false,
+    true,
+    selectorSearch.value
+   );
   });
 
   label.append(checkbox,el("span","",code));
   checkboxes.append(label);
  });
 
-  const selectionSummary=el("div","wurth-kpi-label",
+ selectorSearch.addEventListener("input",()=>{
+  const query=selectorSearch.value.trim().toLowerCase();
+
+  Array.from(checkboxes.children).forEach(label=>{
+   label.hidden=!label.dataset.code.includes(query);
+  });
+ });
+
+ Array.from(checkboxes.children).forEach(label=>{
+  label.hidden=!label.dataset.code.includes(
+   String(selectorQuery??"").trim().toLowerCase()
+  );
+ });
+
+ const selectionSummary=el(
+  "div",
+  "wurth-kpi-label",
   "Избрани портфейли: "+selected.length+" от "+codes.length
  );
  selectionSummary.style.cssText="margin-top:8px";
@@ -1813,7 +1862,8 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
   window.wurthAreaManager(container,headers,rows,selected.slice(),true);
  });
 
- selector.append(selectorTitle,selectorActions,checkboxes,selectionSummary,openAnalysis);
+ selectorDropdown.append(selectorSummary,selectorSearch,selectorActions,checkboxes);
+ selector.append(selectorTitle,selectorDropdown,selectionSummary,openAnalysis);
 
  if(!selected.length){
   container.replaceChildren(
