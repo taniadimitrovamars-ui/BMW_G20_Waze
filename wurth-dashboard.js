@@ -1882,8 +1882,8 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
  const matrixData=all.filter(rep=>rep.growth!==null&&marginDelta(rep)!==null);
   const maxGrowth=Math.max(1,...matrixData.map(rep=>Math.abs(rep.growth*100)));
   const maxMargin=Math.max(1,...matrixData.map(rep=>Math.abs(marginDelta(rep))));
-  const selectedWeightedMargin=total.to!==0?total.gp/total.to:null;
- const averageTurnover=all.length?total.to/all.length:0;
+  const selectedWeightedMargin=companyWeightedMargin;
+ const averageTurnover=averageCompanyTurnover;
 
  const makeDeltaBar=(value,max,color)=>{
   const track=el("div");
@@ -1954,7 +1954,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
    const benchmarkGap=rep.margin!==null&&selectedWeightedMargin!==null
     ?(rep.margin-selectedWeightedMargin)*100
     :null;
-   const benchmarkLine=el("div","","GP% YTD: "+percent(rep.margin)+" · средно претеглено за избраните: "+percent(selectedWeightedMargin)+" · разлика: "+(benchmarkGap===null?"—":signed(benchmarkGap)+" п.п."));
+   const benchmarkLine=el("div","","GP% YTD: "+percent(rep.margin)+" · среднопретеглен GP% на фирмата: "+percent(selectedWeightedMargin)+" · разлика: "+(benchmarkGap===null?"—":signed(benchmarkGap)+" п.п."));
    benchmarkLine.style.cssText="margin-top:11px;font-size:11px;line-height:1.5;color:var(--muted);white-space:normal";
    card.append(benchmarkLine);
 
