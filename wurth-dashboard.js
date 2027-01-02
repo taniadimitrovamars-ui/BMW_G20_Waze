@@ -1838,9 +1838,19 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
    card.append(row);
   };
 
-  card.append(header);
+    card.append(header);
   addTurnoverRow("ТЕКУЩ ОБОРОТ · YTD",rep.to,"#258bff");
   addTurnoverRow("ПРЕДХОДЕН ПЕРИОД · PY",rep.py,"#77869a");
+
+  const delta=rep.to-rep.py;
+  const deltaLine=el("div");
+  deltaLine.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:9px;border-top:1px solid var(--border)";
+  const deltaLabel=el("span","","РАЗЛИКА YTD СПРЯМО PY");
+  deltaLabel.style.cssText="font-size:11px;color:var(--muted);font-weight:850";
+  const deltaValue=el("strong","",(delta>0?"+":delta<0?"−":"")+money(Math.abs(delta)));
+  deltaValue.style.cssText="font-size:15px;font-weight:950;color:"+(delta>0?"var(--good)":delta<0?"var(--danger)":"var(--muted)");
+  deltaLine.append(deltaLabel,deltaValue);
+  card.append(deltaLine);
   turnoverPanel.append(card);
  });
 
