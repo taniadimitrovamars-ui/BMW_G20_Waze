@@ -1316,9 +1316,10 @@ if(/колко реда|брой редове|записа|клиента общ
    );
    ui.quickQuestion.disabled=true;
   }
-  ui.details.textContent="Няма зареден файл.";
+    ui.details.textContent="Няма зареден файл.";
+  ui.fileMetrics?.replaceChildren();
 
-    empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
+  empty(ui.summary,"Качи Excel или CSV отчет, за да започне анализът.");
   empty(ui.preview,"Прегледът на таблицата ще се появи тук.");
   if(ui.areaManager)empty(ui.areaManager,"Зареди клиентски отчет, за да се покажат резултатите на шестте търговци.");
   empty(ui.answer,"Тук ще се показват резултатите от локалния анализ.");
