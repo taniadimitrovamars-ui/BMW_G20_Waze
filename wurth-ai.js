@@ -260,11 +260,13 @@
 
   const cols=numericColumns();
 
-  if(cols.length){
-   const heading=el("div","wurth-subheading","Числови колони · бърза проверка");
-   ui.summary.append(heading);
-
+    if(cols.length){
+   const quickCheck=el("details");
+   quickCheck.style.cssText="margin:10px 0;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
+   const heading=el("summary","wurth-subheading","Числови колони · бърза проверка");
+   heading.style.cssText="cursor:pointer;font-weight:900;list-style-position:inside";
    const list=el("div","wurth-metric-list");
+   list.style.marginTop="10px";
 
    cols.slice(0,6).forEach(c=>{
     const sum=c.values.reduce((a,b)=>a+b,0);
@@ -273,7 +275,8 @@
     list.append(line);
    });
 
-   ui.summary.append(list);
+   quickCheck.append(heading,list);
+   ui.summary.append(quickCheck);
   }
  }
 
