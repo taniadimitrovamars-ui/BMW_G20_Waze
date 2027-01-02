@@ -896,6 +896,12 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  });
  box.append(kpis);
 
+          const actionPlanByCustomer=new Map();
+ actionPlan.forEach(item=>{
+  const key=String(item.rep||"").trim()+"\u0000"+String(item.id||"").trim();
+  actionPlanByCustomer.set(key,item);
+ });
+
      const actionPlanPanel=el("div");
  actionPlanPanel.style.cssText="display:block;margin:8px 0 16px";
 
@@ -1106,11 +1112,11 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 
    if(embedded)box.append(actionPlanHeading,actionPlanPanel);
 
-  const repsHeading=el(
-  "div",
-  "wurth-subheading",
-  "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ"
- );
+    const repsHeading=el(
+   "div",
+   "wurth-subheading",
+   "КЛИЕНТСКИ РЕЗУЛТАТИ И ПЛАН ЗА ДЕЙСТВИЕ"
+  );
  repsHeading.style.cssText="margin:16px 0 8px;font-weight:950";
 
  const repsPanel=el("div");
@@ -1141,7 +1147,56 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 
  controls.append(search,sort);
    if(embedded)box.append(repsHeading,repsPanel);
- repsPanel.append(controls);
+  const actionPlanInfo=el(
+  "div",
+  "wurth-kpi-label",
+  "Обединена справка: клиентски резултати, управленски приоритети, рискови сигнали и конкретни следващи действия."
+ );
+ actionPlanInfo.style.cssText="margin:5px 0 10px;line-height:1.5;white-space:normal";
+
+ const copyActionPlan=el(
+  "button",
+  "btn secondary small",
+  "Копирай плана за действие"
+ );
+ copyActionPlan.type="button";
+ copyActionPlan.style.cssText="width:100%;margin:8px 0 12px";
+
+ copyActionPlan.addEventListener("click",async()=>{
+  const lines=[
+   "CUSTOMER ACTION PLAN",
+   "Дата: "+new Date().toLocaleDateString("bg-BG"),
+   "Търговец: Всички",
+   ""
+  ];
+
+  actionPlan.forEach((item,index)=>{
+   lines.push(
+    (index+1)+". "+item.name+
+    " | ID "+item.id+
+    " | Търговец "+item.rep,
+    "Приоритет: "+item.priorityLabel,
+    "Оборот YTD: "+money(item.to)+
+    " | PY: "+money(item.py)+
+    " | Разлика: "+money(item.gap)+
+    (item.growth===null
+     ?""
+     :" | Ръст: "+(item.growth>0?"+":"")+item.growth.toFixed(1)+"%"),
+    "Сигнали: "+(item.signals.join(" · ")||"Няма"),
+    "Действие: "+item.action,
+    ""
+   );
+  });
+
+  try{
+   await navigator.clipboard.writeText(lines.join("\n"));
+   copyActionPlan.textContent="✓ Планът е копиран";
+  }catch{
+   copyActionPlan.textContent="Неуспешно копиране";
+  }
+ });
+
+ repsPanel.append(controls,riskLegend,actionPlanInfo,copyActionPlan);
 
  const out=el("div","wurth-metric-list");
  out.style.marginTop="8px";
@@ -1593,7 +1648,81 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 profile.replaceChildren(identityBox,factsBox);
       });
 
-                  item.append(name,metrics,opportunity,riskBox,profileButton,profile);
+                        const planItem=actionPlanByCustomer.get(
+       String(r.code||"").trim()+"\u0000"+String(x.id||"").trim()
+      );
+
+      if(planItem){
+       const planRisk=getRiskStyle(planItem);
+       const actionPlanBox=el("div","wurth-kpi-label");
+       actionPlanBox.style.cssText=
+        "margin:8px 0;padding:10px;border-left:5px solid "+
+        planRisk.color+
+        ";border-radius:8px;background:"+planRisk.background+
+        ";white-space:normal;line-height:1.5";
+
+       const planPriority=el(
+        "strong",
+        "wurth-metric-name",
+        "ПЛАН ЗА ДЕЙСТВИЕ · "+planItem.priorityLabel
+       );
+       planPriority.style.color=planRisk.color;
+
+       const planFacts=el(
+        "div",
+        "wurth-kpi-label",
+        "Оборот YTD "+money(planItem.to)+
+        " · PY "+money(planItem.py)+
+        " · Разлика "+money(planItem.gap)+
+        (planItem.growth===null
+         ?""
+         :" · Ръст "+(planItem.growth>0?"+":"")+planItem.growth.toFixed(1)+"%")
+       );
+       planFacts.style.cssText="margin-top:5px;line-height:1.5";
+
+       const planSignals=el(
+        "div",
+        "wurth-kpi-label",
+        "Сигнали: "+
+        (planItem.signals.length
+         ?planItem.signals.join(" · ")
+         :"Няма допълнителни сигнали.")
+       );
+       planSignals.style.cssText="margin-top:5px;line-height:1.5";
+
+       const planAction=el(
+        "div",
+        "wurth-kpi-label",
+        "Следващо действие: "+planItem.action
+       );
+       planAction.style.cssText="margin-top:5px;line-height:1.5";
+
+       actionPlanBox.append(
+        planPriority,
+        planFacts,
+        planSignals,
+        planAction
+       );
+
+       item.append(
+        name,
+        metrics,
+        opportunity,
+        riskBox,
+        actionPlanBox,
+        profileButton,
+        profile
+       );
+      }else{
+       item.append(
+        name,
+        metrics,
+        opportunity,
+        riskBox,
+        profileButton,
+        profile
+       );
+      }
       return item;
      }));
     };
@@ -1620,59 +1749,10 @@ profile.replaceChildren(identityBox,factsBox);
  footer.style.marginTop="10px";
  repsPanel.append(footer);
 
-  actionPlanHeading.remove();
+    actionPlanHeading.remove();
  actionPlanPanel.remove();
- repsHeading.remove();
- repsPanel.remove();
-
- const planButton=el(
-  "button",
-  "btn secondary small",
-  "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
- );
- planButton.type="button";
- planButton.style.setProperty("width","100%","important");
- planButton.style.setProperty("margin","4px 0 8px","important");
- planButton.style.setProperty("background-color","#ea580c","important");
- planButton.style.setProperty("color","#ffffff","important");
- planButton.style.setProperty("border-color","#c2410c","important");
- planButton.style.setProperty("font-weight","800","important");
-
- const repsButton=el(
-  "button",
-  "btn secondary small",
-  "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾"
- );
- repsButton.type="button";
- repsButton.style.cssText="width:100%;text-align:left;margin-top:12px";
- repsButton.style.setProperty("background-color","#f59e0b","important");
- repsButton.style.setProperty("color","#1f2937","important");
- repsButton.style.setProperty("border-color","#d97706","important");
- repsButton.style.setProperty("font-weight","800","important");
-
- actionPlanPanel.style.display="none";
- repsPanel.style.display="none";
- actionPlanPanel.prepend(actionPlanHeading);
- repsPanel.prepend(repsHeading);
-
- planButton.addEventListener("click",()=>{
-  const opened=actionPlanPanel.style.display==="none";
-  actionPlanPanel.style.display=opened?"block":"none";
-  planButton.textContent=opened
-   ?"Скрий плана за действие"
-   :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
- });
-
- repsButton.addEventListener("click",()=>{
-  const opened=repsPanel.style.display==="none";
-  repsPanel.style.display=opened?"block":"none";
-  repsButton.textContent=opened
-   ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▴"
-   :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ  ▾";
- });
 
  if(embedded){
-  box.append(planButton,actionPlanPanel,repsButton,repsPanel);
   container.prepend(box);
  }else{
   dashboard.append(box);
