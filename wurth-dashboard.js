@@ -1104,7 +1104,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
 
  renderActionPlan();
 
- box.append(actionPlanHeading,actionPlanPanel);
+   if(embedded)box.append(actionPlanHeading,actionPlanPanel);
 
   const repsHeading=el(
   "div",
