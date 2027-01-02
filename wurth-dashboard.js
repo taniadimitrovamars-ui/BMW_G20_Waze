@@ -1927,12 +1927,12 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
  );
  selectorSummary.style.cssText="cursor:pointer;font-size:13px;font-weight:850;padding:3px;list-style-position:inside";
 
- const selectorSearch=el("input");
+  const selectorSearch=el("input");
  selectorSearch.type="search";
  selectorSearch.placeholder="Търси търговски код...";
  selectorSearch.value=String(selectorQuery??"");
  selectorSearch.setAttribute("aria-label","Търси търговски код");
- selectorSearch.style.cssText="width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:13px";
+ selectorSearch.style.cssText="width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font-size:16px";
 
  const selectorActions=el("div");
  selectorActions.style.cssText="display:flex;gap:7px;margin-bottom:9px";
