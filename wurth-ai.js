@@ -1254,8 +1254,11 @@ function showData(){
     return;
    }
 
-   result.append(el("p","wurth-answer-note",
+      result.append(el("p","wurth-answer-note",
     "Източник: заредената клиентска справка. Сумирането е по CustomerId; стойностите са в EUR. GP% е изчислен като сумарен GP / сумарен оборот за съответния период."
+   ));
+   result.prepend(el("p","wurth-answer-note",
+    "ОБХВАТ: само клиенти на Trade Юг (SR_CustBelongTo_Code "+[...tradeYugCodes].join(", ")+"). Това не е целият отчет."
    ));
    ui.answer.replaceChildren(result);
    return;
