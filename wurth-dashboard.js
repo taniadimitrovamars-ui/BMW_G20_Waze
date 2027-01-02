@@ -679,13 +679,17 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const hasQty=c.qty>=0&&c.qtyPY>=0;
  const hasArts=c.arts>=0&&c.artsPY>=0;
 
- const num=v=>{
+  const num=v=>{
   if(typeof v==="number")return Number.isFinite(v)?v:0;
   let s=String(v??"").trim().replace(/[\s\u00a0€]/g,"");
   if(!s)return 0;
   if(s.includes(",")&&s.includes(".")){
    s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
-  }else if(s.includes(",")){
+  }else if(s.indexOf(",")!==s.lastIndexOf(",")){
+   s=s.replace(/,/g,"");
+  }else if(s.indexOf(".")!==s.lastIndexOf(".")){
+   s=s.replace(/\./g,"");
+  }else{
    s=s.replace(",",".");
   }
   const n=Number(s);
@@ -1658,7 +1662,7 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
   return;
  }
 
- const num=value=>{
+  const num=value=>{
   if(typeof value==="number")return Number.isFinite(value)?value:0;
   let text=String(value??"").trim().replace(/[\s\u00a0€]/g,"");
   if(!text)return 0;
@@ -1666,7 +1670,11 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
    text=text.lastIndexOf(",")>text.lastIndexOf(".")
     ?text.replace(/\./g,"").replace(",",".")
     :text.replace(/,/g,"");
-  }else if(text.includes(",")){
+  }else if(text.indexOf(",")!==text.lastIndexOf(",")){
+   text=text.replace(/,/g,"");
+  }else if(text.indexOf(".")!==text.lastIndexOf(".")){
+   text=text.replace(/\./g,"");
+  }else{
    text=text.replace(",",".");
   }
   const result=Number(text);
