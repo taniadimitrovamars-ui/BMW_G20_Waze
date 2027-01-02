@@ -1146,7 +1146,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  });
 
  controls.append(search,sort);
-   if(embedded)box.append(repsHeading,repsPanel);
+      if(embedded)box.append(repsPanel);
   const actionPlanInfo=el(
   "div",
   "wurth-kpi-label",
@@ -1196,7 +1196,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
   }
  });
 
- repsPanel.append(controls,riskLegend,actionPlanInfo,copyActionPlan);
+  repsPanel.append(controls,copyActionPlan);
 
  const out=el("div","wurth-metric-list");
  out.style.marginTop="8px";
