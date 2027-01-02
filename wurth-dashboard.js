@@ -545,7 +545,7 @@ const read=(row,index)=>index>=0?num(row[index]):null;
  container.prepend(box);
 };
 
-window.wurthReps=function(container,headers,rows){
+window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
   const c={
   rep:col("SR_CustBelongTo_Code"),
@@ -560,7 +560,15 @@ window.wurthReps=function(container,headers,rows){
   artsPY:col("Diff Atrs YTD PY"),
   qtyPY:col("QTY YTD PY")
  };
- if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
+  if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
+
+ if(Array.isArray(selectedCodes)){
+  rows=rows.filter(r=>
+   selectedCodes.includes(
+    String(r[c.rep]??"").trim().replace(/\.0$/,"")
+   )
+  );
+ }
 
  const hasGpPY=c.gpPY>=0;
  const hasQty=c.qty>=0&&c.qtyPY>=0;
@@ -747,9 +755,13 @@ window.wurthReps=function(container,headers,rows){
  const totalCustomers=all.reduce((a,r)=>a+r.totalCustomers,0);
  const activeCustomers=all.reduce((a,r)=>a+r.active,0);
  const noSales=all.reduce((a,r)=>a+r.noSales,0);
-  const box=el("details");
+    const box=el(embedded?"div":"details");
  box.style.cssText="margin:12px 0;border:1px solid var(--border);border-radius:12px;padding:11px;background:var(--surface-2)";
- const heading=el("summary","wurth-subheading","AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ");
+ const heading=el(
+  embedded?"div":"summary",
+  "wurth-subheading",
+  embedded?"КЛИЕНТСКИ АНАЛИЗ · ИЗБРАНИ ПОРТФЕЙЛИ":"AREA MANAGER · ЕКИПНИ РЕЗУЛТАТИ"
+ );
  heading.style.cssText="cursor:pointer;font-weight:950;list-style-position:inside";
  const note=el("div","wurth-kpi-label","Обобщение по код на търговец от заредения отчет. Имена, територии и цели не се предполагат, ако липсват в данните.");
  note.style.cssText="margin:8px 0 10px;line-height:1.5";
