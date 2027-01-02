@@ -936,9 +936,9 @@ function showData(){
       signals.push({level:"high",label:"Нулев оборот YTD при положителен PY"});
      }else{
       const decline=(c.to/c.toPY-1)*100;
-      if(decline < -25){
+            if(decline <= -15){
        signals.push({level:"high",label:"Спад на оборота "+formatRiskValue(decline)+"%"});
-      }else if(decline < -10){
+      }else if(decline <= -10){
        signals.push({level:"medium",label:"Спад на оборота "+formatRiskValue(decline)+"%"});
       }
      }
