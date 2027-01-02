@@ -903,7 +903,7 @@ function showData(){
    const customers=[...byId.values()].filter(c=>c.name&&c.name!=="-"&&c.id&&c.id!=="-");
    const active=customers.filter(c=>c.to>0);
    const activePY=customers.filter(c=>c.toPY>0);
-   const lost=customers.filter(c=>c.toPY>0&&c.to<=0).sort((a,b)=>a.to-b.to);
+      const lost=customers.filter(c=>c.toPY>0&&c.to<=0).sort((a,b)=>b.toPY-a.toPY);
    const currentOnly=customers.filter(c=>c.to>0&&c.toPY<=0).sort((a,b)=>b.to-a.to);
    const total=key=>customers.reduce((sum,c)=>sum+c[key],0);
    const totalTO=total("to");
