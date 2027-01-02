@@ -1866,8 +1866,14 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes){
 
  const matrixPanel=chartPanel("РАСТЕЖ И РЕНТАБИЛНОСТ ПО ПОРТФЕЙЛИ");
  const matrixData=all.filter(rep=>rep.growth!==null&&marginDelta(rep)!==null);
- const maxGrowth=Math.max(1,...matrixData.map(rep=>Math.abs(rep.growth*100)));
+  const maxGrowth=Math.max(1,...matrixData.map(rep=>Math.abs(rep.growth*100)));
  const maxMargin=Math.max(1,...matrixData.map(rep=>Math.abs(marginDelta(rep))));
+ const benchmarkMargin=total.to!==0?total.gp/total.to:null;
+ const benchmarkGap=rep=>rep.margin!==null&&benchmarkMargin!==null
+  ?(rep.margin-benchmarkMargin)*100
+  :null;
+ const maxBenchmarkGap=Math.max(1,...matrixData.map(rep=>Math.abs(benchmarkGap(rep)??0)));
+ const averageTurnover=all.length?total.to/all.length:0;
 
  const makeDeltaBar=(value,max,color)=>{
   const track=el("div");
