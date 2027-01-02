@@ -28,13 +28,78 @@ window.wurthFocus=function(groups,avgGp){
  ].filter(Boolean);
  const facts=g=>money(g.to)+" · "+signed(g.diff)+" · GP "+(gpPct(g)*100).toFixed(1)+"% · клиенти "+(g.cust>0?"+":"")+g.cust;
 
- let list=[];
- try{const saved=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(saved))list=saved;}catch{}
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list));}catch{}};
+  let list=[];
+ let listStorageBlocked=false;
+ let base=null;
+ let baseStorageBlocked=false;
+
+ const validFocusList=value=>
+  Array.isArray(value)&&
+  value.every(item=>
+   item&&typeof item==="object"&&!Array.isArray(item)&&
+   typeof item.name==="string"&&item.name.trim()&&
+   (item.pct===undefined||typeof item.pct==="string"||typeof item.pct==="number")
+  )&&new Set(value.map(item=>item.name)).size===value.length;
+
+ try{
+  const raw=localStorage.getItem(KEY);
+  if(raw!==null){
+   const saved=JSON.parse(raw);
+   if(validFocusList(saved))list=saved;
+   else listStorageBlocked=true;
+  }
+ }catch{
+  listStorageBlocked=true;
+ }
+
+ const save=nextList=>{
+  if(listStorageBlocked){
+   alert("Записът на фокус групите е блокиран, за да се запазят непроверените локални данни.");
+   return false;
+  }
+  try{
+   localStorage.setItem(KEY,JSON.stringify(nextList));
+   list=nextList;
+   return true;
+  }catch{
+   alert("Фокус групите не можаха да се запазят. Предишните данни са запазени.");
+   return false;
+  }
+ };
 
  const BASE="wurth_base_v1";
- let base=null;
- try{const b=JSON.parse(localStorage.getItem(BASE)||"null");if(b&&b.to)base=b;}catch{}
+ try{
+  const raw=localStorage.getItem(BASE);
+  if(raw!==null){
+   const saved=JSON.parse(raw);
+   if(saved&&typeof saved==="object"&&!Array.isArray(saved)&&
+      saved.to&&typeof saved.to==="object"&&!Array.isArray(saved.to)&&
+      Object.keys(saved.to).length>0&&
+      Object.values(saved.to).every(value=>typeof value==="number"&&Number.isFinite(value))){
+    base=saved;
+   }else{
+    baseStorageBlocked=true;
+   }
+  }
+ }catch{
+  baseStorageBlocked=true;
+ }
+
+ const saveBase=candidate=>{
+  if(baseStorageBlocked){
+   alert("Записът на базата е блокиран, за да се запазят непроверените локални данни.");
+   return false;
+  }
+  try{
+   localStorage.setItem(BASE,JSON.stringify(candidate));
+   base=candidate;
+   return true;
+  }catch{
+   alert("Базата не можа да се запази. Предишната база е запазена.");
+   return false;
+  }
+ };
+
  const baseTo=g=>base&&Number.isFinite(base.to[g.name])?base.to[g.name]:g.to;
 
  const box=el("div");
@@ -52,11 +117,14 @@ window.wurthFocus=function(groups,avgGp){
   c.append(el("div","wurth-metric-name",title),s);
   return c;
  };
- const add=name=>{
+  const add=name=>{
+  if(listStorageBlocked){
+   alert("Добавянето е блокирано, защото запазеният списък с фокус групи трябва първо да бъде проверен.");
+   return;
+  }
   if(!name||list.some(f=>f.name===name))return;
   if(list.length>=MAX){alert("Вече има "+MAX+" фокус групи. Премахни някоя.");return;}
-  list.push({name,pct:""});
-  save();draw();
+  if(save([...list,{name,pct:""}]))draw();
  };
  const target=(g,pct)=>{
   const n=Number(String(pct).replace(",","."));
@@ -69,21 +137,34 @@ window.wurthFocus=function(groups,avgGp){
   return "Цел: "+money(t)+" · изпълнение "+(t>0?Math.round(g.to/t*100)+"%":"—")+" · остават "+money(Math.max(0,t-g.to));
  };
 
- const draw=()=>{
+  const draw=()=>{
   box.replaceChildren(el("div","wurth-subheading","Фокус групи 2027 · "+list.length+"/"+MAX));
+
+  if(listStorageBlocked||baseStorageBlocked){
+   const warning=el("div","wurth-kpi-label","ЗАЩИТЕН РЕЖИМ: открити са невалидни или недостъпни запазени данни. Оригиналните стойности не се променят. Записът на засегнатата секция е блокиран до отделна проверка и възстановяване.");
+   warning.style.cssText="margin:0 0 10px;padding:10px;border:1px solid #d97706;border-radius:9px;background:rgba(217,119,6,.10);color:var(--text);white-space:normal;line-height:1.5";
+   box.append(warning);
+  }
 
   const info=el("div","wurth-kpi-label",base?"База за целите: отчетът, запазен на "+base.date:"Няма запазена база. Целите се смятат от заредения отчет.");
   info.style.margin="0 0 6px";
-  const keep=button(base?"Смени базата с този отчет":"Запази този отчет като база",()=>{
-   if(base&&!confirm("Да заменя ли запазената база? Целите ще се преизчислят."))return;
-   base={date:new Date().toLocaleDateString("bg-BG"),to:Object.fromEntries(groups.map(g=>[g.name,g.to]))};
-   try{localStorage.setItem(BASE,JSON.stringify(base));}catch{alert("Базата не можа да се запази.");}
-   draw();
-  });
+    const keep=button(
+   baseStorageBlocked
+    ?"Базата е защитена · записът е блокиран"
+    :(base?"Смени базата с този отчет":"Запази този отчет като база"),
+   ()=>{
+    if(baseStorageBlocked)return;
+    if(base&&!confirm("Да заменя ли запазената база? Целите ще се преизчислят."))return;
+    const candidate={date:new Date().toLocaleDateString("bg-BG"),to:Object.fromEntries(groups.map(g=>[g.name,g.to]))};
+    if(saveBase(candidate))draw();
+   }
+  );
+  keep.disabled=baseStorageBlocked;
   keep.style.marginBottom="8px";
   box.append(info,keep);
 
-  const select=el("select");
+    const select=el("select");
+  select.disabled=listStorageBlocked;
   select.append(el("option","","＋ Добави група..."));
   groups.map(g=>g.name).sort((a,b)=>a.localeCompare(b,"bg")).forEach(name=>{
    const o=el("option","",name);o.value=name;select.append(o);
@@ -93,6 +174,7 @@ window.wurthFocus=function(groups,avgGp){
   const search=el("input");
   search.type="search";
   search.placeholder="🔍 Търси група...";
+  search.disabled=listStorageBlocked;
   search.style.marginBottom="8px";
   const found=el("div","wurth-metric-list");
   found.style.marginBottom="8px";
@@ -115,10 +197,26 @@ window.wurthFocus=function(groups,avgGp){
     input.type="text";input.inputMode="decimal";
     input.placeholder="Ръст %";input.value=f.pct;
     const goal=el("div","wurth-kpi-value",goalText(g,f.pct));
-    input.addEventListener("input",()=>{f.pct=input.value;save();goal.textContent=goalText(g,f.pct);});
+        input.disabled=listStorageBlocked;
+    input.addEventListener("input",()=>{
+     const previous=f.pct;
+     const nextPct=input.value;
+     const nextList=list.map(item=>item.name===f.name?{...item,pct:nextPct}:item);
+     if(!save(nextList)){
+      input.value=previous;
+      return;
+     }
+     f.pct=nextPct;
+     goal.textContent=goalText(g,nextPct);
+    });
     c.append(input,goal);
    }
-   c.append(button("Премахни",()=>{list.splice(i,1);save();draw();}));
+      const remove=button("Премахни",()=>{
+    const nextList=list.filter((_,index)=>index!==i);
+    if(save(nextList))draw();
+   });
+   remove.disabled=listStorageBlocked;
+   c.append(remove);
    focus.append(c);
   });
   box.append(focus);
@@ -299,7 +397,14 @@ window.wurthDashboard=function(container,headers,rows){
  report.addEventListener("click",async()=>{
   let focus=[],base=null;
   try{base=JSON.parse(localStorage.getItem("wurth_base_v1")||"null");}catch{}
-  try{const saved=JSON.parse(localStorage.getItem("wurth_focus_v1")||"[]");if(Array.isArray(saved))focus=saved;}catch{}
+    try{
+   const saved=JSON.parse(localStorage.getItem("wurth_focus_v1")||"[]");
+   if(Array.isArray(saved)&&saved.every(item=>
+    item&&typeof item==="object"&&!Array.isArray(item)&&
+    typeof item.name==="string"&&item.name.trim()&&
+    (item.pct===undefined||typeof item.pct==="string"||typeof item.pct==="number")
+   ))focus=saved;
+  }catch{}
   const top=(filter,sort,line)=>groups.filter(filter).sort(sort).slice(0,5).map(g=>"• "+g.name+": "+line(g));
   const lines=[
    "ОТЧЕТ ПО ПРОДУКТОВИ ГРУПИ · "+new Date().toLocaleDateString("bg-BG"),
