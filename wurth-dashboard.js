@@ -1614,12 +1614,60 @@ profile.replaceChildren(identityBox,factsBox);
   repsPanel.append(out,more);
  draw();
 
-  const footer=el("div","wurth-kpi-label",
+    const footer=el("div","wurth-kpi-label",
   "Обхват: "+all.length+" кода на търговци · "+totalCustomers+" клиентски връзки · "+totalRows+" отчетни реда. Данните са от текущия файл."
  );
  footer.style.marginTop="10px";
-  repsPanel.append(footer);
- container.prepend(box);
+ repsPanel.append(footer);
+
+ if(embedded){
+  container.prepend(box);
+ }else{
+  const buttons=el("div");
+  buttons.style.cssText="display:grid;gap:9px;margin:12px 0";
+
+  const planButton=el(
+   "button",
+   "btn",
+   "ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента"
+  );
+  planButton.type="button";
+  planButton.style.cssText="width:100%;background:#ea580c;color:#ffffff;border:1px solid #c2410c;font-weight:950";
+
+  const repsButton=el(
+   "button",
+   "btn",
+   "РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▾"
+  );
+  repsButton.type="button";
+  repsButton.style.cssText="width:100%;background:#f59e0b;color:#1f2937;border:1px solid #d97706;font-weight:950";
+
+  actionPlanPanel.style.display="none";
+  repsPanel.style.display="none";
+
+  actionPlanPanel.prepend(actionPlanHeading);
+  repsPanel.prepend(repsHeading);
+
+  planButton.addEventListener("click",()=>{
+   const opened=actionPlanPanel.style.display==="none";
+   actionPlanPanel.style.display=opened?"block":"none";
+   planButton.textContent=opened
+    ?"СКРИЙ ПЛАНА ЗА ДЕЙСТВИЕ"
+    :"ПЛАН ЗА ДЕЙСТВИЕ · "+actionPlan.length+" клиента";
+  });
+
+  repsButton.addEventListener("click",()=>{
+   const opened=repsPanel.style.display==="none";
+   repsPanel.style.display=opened?"block":"none";
+   repsButton.textContent=opened
+    ?"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▴"
+    :"РЕЗУЛТАТИ ПО ТЪРГОВЕЦ ▾";
+  });
+
+  buttons.append(planButton,repsButton);
+  dashboard.append(box,buttons,actionPlanPanel,repsPanel);
+  container.prepend(dashboard);
+ }
 };
 
 window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOpen,selectorOpen,selectorQuery){
