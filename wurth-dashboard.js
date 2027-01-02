@@ -654,6 +654,7 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
  const col=name=>headers.findIndex(h=>String(h).trim().toLowerCase()===name.toLowerCase());
   const c={
   rep:col("SR_CustBelongTo_Code"),
+  srCode:col("SR_Code"),
   id:col("CustomerId"),
   name:col("CustomerName"),
   to:col("TO YTD"),
@@ -666,6 +667,15 @@ window.wurthReps=function(container,headers,rows,selectedCodes,embedded){
   qtyPY:col("QTY YTD PY")
  };
   if([c.rep,c.id,c.name,c.to,c.py,c.gp].some(i=>i<0))return;
+
+ if(c.srCode>=0){
+  const bonusCodes=new Set(["2091","2425"]);
+  rows=rows.filter(r=>
+   !bonusCodes.has(
+    String(r[c.srCode]??"").trim().replace(/\.0$/,"")
+   )
+  );
+ }
 
  if(Array.isArray(selectedCodes)){
   rows=rows.filter(r=>
