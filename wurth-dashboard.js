@@ -2175,28 +2175,113 @@ window.wurthAreaManager=function(container,headers,rows,selectedCodes,analysisOp
  const kpis=el("div","wurth-kpi-grid");
  kpis.style.cssText="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0";
 
+  const artsYTDIndex=headers.findIndex(h=>String(h).trim().toLowerCase()==="diff arts ytd");
+ const artsPYIndex=headers.findIndex(h=>String(h).trim().toLowerCase()==="diff atrs ytd py");
+
+ const selectedOwners=new Set(selected);
+
+ const sumSelectedColumn=index=>{
+  if(index<0)return null;
+
+  return rows.reduce((sum,row)=>{
+   const owner=String(row[c.owner]??"").trim().replace(/\.0$/,"");
+   if(!selectedOwners.has(owner))return sum;
+   return sum+num(row[index]);
+  },0);
+ };
+
+ const artsYTD=sumSelectedColumn(artsYTDIndex);
+ const artsPY=sumSelectedColumn(artsPYIndex);
+
+ const activePY=customerValues.filter(x=>x.py>0).length;
+
+ const marginYTD=total.to!==0?total.gp/total.to:null;
+ const marginPY=total.py!==0?total.gpPY/total.py:null;
+
+ const marginDelta=marginYTD!==null&&marginPY!==null
+  ?(marginYTD-marginPY)*100
+  :null;
+
+ const growthText=(current,previous)=>{
+  const value=change(current,previous);
+  return value===null?"Δ няма база":"Δ "+signed(value*100)+"%";
+ };
+
+ const colorForChange=value=>
+  value===null?"var(--muted)":value>0?"#28c58a":value<0?"#f06464":"var(--muted)";
+
+ const turnoverGrowth=change(total.to,total.py);
+ const gpGrowth=change(total.gp,total.gpPY);
+ const artsGrowth=artsYTD!==null&&artsPY!==null
+  ?change(artsYTD,artsPY)
+  :null;
+ const activeGrowth=change(active,activePY);
+
  const kpiData=[
-  ["ОБОРОТ YTD",money(total.to)],
-  ["РЪСТ СПРЯМО PY",total.py!==0?signed(change(total.to,total.py)*100)+"%":"—"],
-  ["GP YTD",money(total.gp)],
-  ["ПРЕТЕГЛЕН GP%",percent(total.to!==0?total.gp/total.to:null)],
-  ["УНИКАЛНИ КЛИЕНТИ",customerValues.length.toLocaleString("bg-BG")],
-  ["АКТИВНИ КЛИЕНТИ",active.toLocaleString("bg-BG")],
-  ["КЛИЕНТИ СЪС СПАД",declining.toLocaleString("bg-BG")],
-  ["БЕЗ ТЕКУЩ ОБОРОТ",noSales.toLocaleString("bg-BG")]
+  {
+   label:"ОБОРОТ YTD",
+   value:money(total.to),
+   detail:"PY: "+money(total.py)+" · "+growthText(total.to,total.py),
+   color:colorForChange(turnoverGrowth)
+  },
+  {
+   label:"АРТИКУЛИ YTD",
+   value:artsYTD===null?"—":artsYTD.toLocaleString("bg-BG"),
+   detail:"PY: "+(artsPY===null?"—":artsPY.toLocaleString("bg-BG"))+" · "+growthText(artsYTD,artsPY),
+   color:colorForChange(artsGrowth)
+  },
+  {
+   label:"GP YTD",
+   value:money(total.gp),
+   detail:"PY: "+money(total.gpPY)+" · "+growthText(total.gp,total.gpPY),
+   color:colorForChange(gpGrowth)
+  },
+  {
+   label:"ПРЕТЕГЛЕН GP%",
+   value:percent(marginYTD),
+   detail:"PY: "+percent(marginPY)+" · Δ "+(marginDelta===null?"няма база":(marginDelta>0?"+":"")+marginDelta.toLocaleString("bg-BG",{maximumFractionDigits:1})+" п.п."),
+   color:colorForChange(marginDelta)
+  },
+  {
+   label:"УНИКАЛНИ КЛИЕНТИ",
+   value:customerValues.length.toLocaleString("bg-BG"),
+   detail:"С оборот YTD: "+active.toLocaleString("bg-BG")+" · PY: "+activePY.toLocaleString("bg-BG"),
+   color:"var(--muted)"
+  },
+  {
+   label:"АКТИВНИ КЛИЕНТИ",
+   value:active.toLocaleString("bg-BG"),
+   detail:"PY: "+activePY.toLocaleString("bg-BG")+" · "+growthText(active,activePY),
+   color:colorForChange(activeGrowth)
+  },
+  {
+   label:"КЛИЕНТИ СЪС СПАД",
+   value:declining.toLocaleString("bg-BG"),
+   detail:"YTD оборотът е под PY",
+   color:declining>0?"#f0a43c":"#28c58a"
+  },
+  {
+   label:"БЕЗ ТЕКУЩ ОБОРОТ",
+   value:noSales.toLocaleString("bg-BG"),
+   detail:"Имат оборот PY, нямат YTD",
+   color:noSales>0?"#f06464":"#28c58a"
+  }
  ];
 
- kpiData.forEach(([label,value],index)=>{
+ kpiData.forEach(item=>{
   const card=el("div","wurth-kpi");
-  card.style.cssText="min-width:0;padding:11px;border-radius:13px;border-color:var(--border);background:var(--surface-2)";
+  card.style.cssText="min-width:0;padding:11px;border-radius:13px;border-color:var(--border);background:var(--surface-2);border-left:3px solid "+item.color;
 
-  const valueNode=el("strong","wurth-kpi-value",value);
-  valueNode.style.cssText="font-size:clamp(15px,3.8vw,21px);line-height:1.2;overflow-wrap:anywhere";
+  const labelNode=el("span","wurth-kpi-label",item.label);
+  labelNode.style.cssText="display:block;font-size:9px;font-weight:850;letter-spacing:.3px;margin-bottom:5px";
 
-  const labelNode=el("span","wurth-kpi-label",label);
-  labelNode.style.cssText="font-size:9px;font-weight:850;letter-spacing:.3px";
+  const valueNode=el("strong","wurth-kpi-value",item.value);
+  valueNode.style.cssText="display:block;font-size:clamp(15px,3.8vw,21px);line-height:1.2;overflow-wrap:anywhere;color:"+item.color;
 
-  card.append(labelNode,valueNode);
+  const detailNode=el("span","wurth-kpi-label",item.detail);
+  detailNode.style.cssText="display:block;font-size:9px;font-weight:750;line-height:1.4;margin-top:7px;overflow-wrap:anywhere";
+
+  card.append(labelNode,valueNode,detailNode);
   kpis.append(card);
  });
 
