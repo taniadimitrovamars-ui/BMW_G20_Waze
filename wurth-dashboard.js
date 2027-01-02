@@ -1195,7 +1195,7 @@ window.wurthReps=function(container,headers,rows){
        opportunityPriority="КРИТИЧЕН ПРИОРИТЕТ";
        opportunityTitle="Клиент без текущ оборот";
        opportunityAction="Свържи се с клиента и установи причината за загубения оборот.";
-      }else if(customerGrowth!==null&&customerGrowth<=-20){
+            }else if(customerGrowth!==null&&customerGrowth<=-15){
        opportunityPriority="ВИСОК ПРИОРИТЕТ";
        opportunityTitle="Съществен спад на оборота";
        opportunityAction="Провери кои покупки са намалели и изготви план за възстановяване.";
